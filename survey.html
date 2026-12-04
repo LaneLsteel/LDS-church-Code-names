@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ward Says - Survey</title>
+<style>
+    * { box-sizing: border-box; }
+    html { background: #0b0618; }
+    body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f1f5f9;
+           background: radial-gradient(circle at top, #3b1d5e 0%, #160b2b 60%, #0b0618 100%); }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 22px 18px 40px; }
+    h1 { margin: 0; text-align: center; font-size: 2rem; letter-spacing: 1px; color: #fbbf24; text-shadow: 0 0 18px rgba(251,191,36,.35); }
+    .sub { text-align: center; color: #c4b5fd; margin: 4px 0 22px; font-size: .95rem; }
+    .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    label { display: block; font-weight: 700; margin-bottom: 8px; line-height: 1.35; }
+    .num { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #fbbf24; color: #1e1033; font-weight: 900;
+           align-items: center; justify-content: center; margin-right: 8px; font-size: .85rem; }
+    input { width: 100%; padding: 13px 14px; font-size: 1.05rem; border-radius: 10px; border: 2px solid #5b4b8a; background: #1d1238; color: #fff; outline: none; }
+    input:focus { border-color: #fbbf24; }
+    button { width: 100%; padding: 15px; font-size: 1.15rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer;
+             background: #fbbf24; color: #1e1033; margin-top: 6px; }
+    button:disabled { opacity: .5; }
+    .center { text-align: center; }
+    .big { font-size: 3.2rem; margin-bottom: 6px; }
+    .muted { color: #a5a0c0; font-size: .9rem; }
+    .err { color: #fca5a5; text-align: center; margin-top: 10px; min-height: 1.2em; }
+    .link { background: none; color: #c4b5fd; text-decoration: underline; font-weight: 600; font-size: .95rem; padding: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>THE WARD SAYS</h1>
+    <div class="sub">Survey time! Answers are anonymous.</div>
+    <div id="app"><div class="card center muted">Connecting…</div></div>
+</div>
+<script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let pid = '';
+    try { pid = localStorage.getItem('wardSaysPid') || ''; } catch (e) {}
+    if (!pid) {
+        pid = 'w' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        try { localStorage.setItem('wardSaysPid', pid); } catch (e) {}
+    }
+    let state = null, editing = false, shownKey = '';
+
+    async function load() {
+        try {
+            const r = await fetch('/api/survey?pid=' + encodeURIComponent(pid), { cache: 'no-store' });
+            state = await r.json();
+        } catch (e) {
+            state = { offline: true };
+        }
+        render();
+    }
+
+    function render() {
+        const s = state;
+        // Only redraw when something changed, so typing isn't interrupted.
+        const key = s.offline ? 'off' : [s.id, s.open, s.submitted, editing, s.submitted && !editing ? s.count : ''].join('|');
+        if (key === shownKey) return;
+        shownKey = key;
+        const app = $('app');
+        if (s.offline) {
+            app.innerHTML = '<div class="card center"><div class="big">📡</div><b>Can\'t reach the game.</b><p class="muted">Make sure you are on the same Wi-Fi as the game computer, then reload this page.</p></div>';
+            return;
+        }
+        if (!s.open) {
+            app.innerHTML = s.submitted
+                ? '<div class="card center"><div class="big">🎉</div><b>Thanks! Your answers are in.</b><p class="muted">The survey is closed. Watch the big screen to see if the ward agrees with you!</p></div>'
+                : '<div class="card center"><div class="big">⏳</div><b>Waiting for the survey to start…</b><p class="muted">Keep this page open. The questions will pop up here.</p></div>';
+            return;
+        }
+        if (s.submitted && !editing) {
+            app.innerHTML = '<div class="card center"><div class="big">✅</div><b>Got it! Your answers are in.</b>'
+                + '<p class="muted">' + s.count + ' ' + (s.count === 1 ? 'person has' : 'people have') + ' answered so far. Hang tight until everyone is done.</p>'
+                + '<button class="link" onclick="editAnswers()">Change my answers</button></div>';
+            return;
+        }
+        app.innerHTML = '<p class="muted center" style="margin-top:0">Say the first thing that comes to mind. Short answers work best!</p>'
+            + s.questions.map((q, i) => '<div class="card"><label for="a-' + q.id + '"><span class="num">' + (i + 1) + '</span>' + esc(q.text) + '</label>'
+                + '<input id="a-' + q.id + '" maxlength="60" autocomplete="off" enterkeyhint="next" value="' + esc(s.mine[q.id] || '') + '"></div>').join('')
+            + '<button id="send" onclick="send()">SEND MY ANSWERS</button><div class="err" id="err"></div>';
+        const inputs = [...app.querySelectorAll('input')];
+        inputs.forEach((inp, i) => inp.addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            if (inputs[i + 1]) inputs[i + 1].focus(); else send();
+        }));
+    }
+
+    function editAnswers() { editing = true; render(); }
+
+    async function send() {
+        const answers = {};
+        state.questions.forEach(q => { answers[q.id] = ($('a-' + q.id) || {}).value || ''; });
+        if (!Object.values(answers).some(v => v.trim())) { $('err').textContent = 'Type at least one answer first.'; return; }
+        $('send').disabled = true;
+        try {
+            const r = await fetch('/api/survey/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid, id: state.id, answers }) });
+            const out = await r.json();
+            if (out.error) { $('err').textContent = out.error; $('send').disabled = false; return; }
+            editing = false;
+            await load();
+        } catch (e) {
+            $('err').textContent = 'Could not send. Check your Wi-Fi and try again.';
+            $('send').disabled = false;
+        }
+    }
+
+    load();
+    setInterval(() => { if (!editing && !(state && state.open && !state.submitted)) load(); else if (state && state.open) quietCheck(); }, 2500);
+
+    // While someone is typing, only check whether the survey closed or restarted (don't redraw the form).
+    async function quietCheck() {
+        try {
+            const r = await fetch('/api/survey?pid=' + encodeURIComponent(pid), { cache: 'no-store' });
+            const s = await r.json();
+            if (s.id !== state.id || s.open !== state.open) { editing = false; state = s; render(); }
+            else state.count = s.count;
+        } catch (e) {}
+    }
+</script>
+</body>
+</html>

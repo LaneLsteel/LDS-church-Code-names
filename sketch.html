@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scripture Sketch - Youth Game Hub</title>
+<script src="vendor/qrcode.min.js"></script>
+<style>
+    :root { --gold: #fcd34d; --amber: #fbbf24; --text: #e8eefc; --muted: #9fb3d1; --line: rgba(255,255,255,.13); --panel: rgba(255,255,255,.06); }
+    * { box-sizing: border-box; }
+    html { background: #0b1220; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: radial-gradient(circle at 50% -10%, #1e3a5f 0%, #0f1b30 55%, #0b1220 100%) fixed; }
+    button { font: inherit; cursor: pointer; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1250px; margin: 0 auto; padding: 18px 20px 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .logo { font-size: 2rem; font-weight: 900; color: var(--gold); text-shadow: 0 0 22px rgba(252,211,77,.3); margin: 0; text-align: center; letter-spacing: 1px; }
+    .logo small { display: block; font-size: .7rem; letter-spacing: 5px; color: var(--muted); text-shadow: none; }
+    .btn { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: .9rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: rgba(255,255,255,.15); }
+    .btn.gold { background: var(--amber); color: #2a1a03; border-color: var(--amber); }
+    .btn.big { padding: 13px 22px; font-size: 1.1rem; border-radius: 12px; }
+    .btn.small { padding: 5px 10px; font-size: .8rem; }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .btn.pulse { animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(251,191,36,.25); } }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--gold); }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .chip { border: 2px solid #3b5b8a; background: #0f1b30; color: var(--text); padding: 9px 16px; border-radius: 999px; font-weight: 700; }
+    .chip.on { border-color: var(--gold); background: rgba(252,211,77,.15); color: var(--gold); }
+    .mode { flex: 1; min-width: 230px; text-align: left; border: 2px solid #3b5b8a; background: #0f1b30; color: var(--text); border-radius: 16px; padding: 14px; }
+    .mode.on { border-color: var(--gold); background: rgba(252,211,77,.1); }
+    .mode b { font-size: 1.15rem; display: block; margin-bottom: 4px; }
+    .mode span { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+    .opt-row { margin-top: 14px; }
+    .opt-row .muted { margin-bottom: 6px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .qr-box { background: #fff; padding: 14px; border-radius: 14px; display: inline-block; }
+    .namechip { display: inline-block; padding: 7px 13px; border-radius: 999px; background: rgba(252,211,77,.12); border: 1px solid rgba(252,211,77,.4); margin: 4px; font-weight: 700; }
+    .namechip.done { background: rgba(34,197,94,.2); border-color: rgba(34,197,94,.6); }
+    .namechip.off { opacity: .45; }
+    .stage { display: grid; grid-template-columns: 1fr 280px; gap: 16px; margin-top: 16px; }
+    @media (max-width: 960px) { .stage { grid-template-columns: 1fr; } }
+    .lb .p { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 9px; background: rgba(0,0,0,.25); margin-bottom: 5px; font-weight: 700; }
+    .lb .p b { color: var(--gold); }
+    .bigtimer { font-size: 4.5rem; font-weight: 900; color: var(--gold); text-align: center; line-height: 1; }
+    .bigtimer.low { color: #f87171; }
+    canvas.art { display: block; width: 100%; max-width: min(62vh, 620px); aspect-ratio: 1 / 1; margin: 0 auto; border-radius: 16px; background: #fffdf7; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .pair canvas.art { max-width: min(46vh, 460px); }
+    .pair .cap { text-align: center; font-weight: 800; margin-bottom: 8px; color: var(--muted); }
+    .answer { text-align: center; margin: 12px 0 4px; font-size: 2rem; font-weight: 900; color: var(--gold); animation: pop .5s ease both; }
+    @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+    .guesses { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+    .g { padding: 7px 12px; border-radius: 10px; background: rgba(0,0,0,.3); border: 1px solid var(--line); font-weight: 700; }
+    .g.ok { background: rgba(34,197,94,.22); border-color: rgba(34,197,94,.7); }
+    .g.no { opacity: .75; }
+    .g small { color: var(--muted); font-weight: 600; }
+    .controls { margin-top: 16px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid var(--line); text-align: center; }
+    .controls .say { font-weight: 800; margin-bottom: 10px; font-size: 1.1rem; }
+    .controls .row { justify-content: center; }
+    .review { max-width: 640px; margin: 14px auto 0; text-align: left; }
+    .review .r { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; background: rgba(0,0,0,.3); margin-bottom: 5px; }
+    .overlay { position: fixed; inset: 0; background: rgba(5,10,20,.93); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+    .overlay .box { text-align: center; max-width: 560px; width: 100%; }
+    .overlay h1 { font-size: 3rem; margin: 0 0 10px; color: var(--gold); }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+    .thumbs canvas { width: 100%; border-radius: 10px; background: #fffdf7; }
+</style>
+</head>
+<body>
+
+<section id="screen-setup">
+    <div class="wrap">
+        <div class="topbar">
+            <a class="btn" href="index.html">🏠 Hub</a>
+            <h1 class="logo">🎨 SCRIPTURE SKETCH<small>DRAW IT · GUESS IT · NO WORDS ALLOWED</small></h1>
+            <span style="width:72px"></span>
+        </div>
+        <div id="resume" class="panel hidden" style="margin-top:16px; border-color: var(--gold)">
+            <div class="row" style="justify-content:space-between"><div><b>A game is in progress.</b> <span class="muted" id="resume-text"></span></div>
+            <div class="row"><button class="btn gold" onclick="resume()">▶ Keep playing</button><button class="btn" onclick="closeGame()">End it</button></div></div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+            <h2>Choose a mode</h2>
+            <div class="row" id="mode-cards"></div>
+            <div id="resto-opts">
+                <div class="opt-row"><div class="muted">How much of the picture does each phone get?</div><div class="row" id="piece-chips"></div></div>
+                <div class="opt-row"><div class="muted">Does the artist know what the picture is?</div><div class="row" id="knows-chips"></div></div>
+            </div>
+            <div class="opt-row"><div class="muted">Drawing time</div><div class="row" id="draw-chips"></div></div>
+            <div class="opt-row"><div class="muted">Guessing time for each drawing</div><div class="row" id="guess-chips"></div></div>
+            <div class="opt-row"><div class="muted">Rounds (everyone draws once per round)</div><div class="row" id="round-chips"></div></div>
+        </div>
+        <div class="grid2">
+            <div class="panel">
+                <h2>How it works</h2>
+                <ol class="muted" style="line-height:1.6; padding-left:20px; margin:0" id="how"></ol>
+            </div>
+            <div class="panel">
+                <h2>Scoring</h2>
+                <p class="muted" style="margin-top:0; line-height:1.6">✅ Guess someone's drawing right: <b style="color:var(--text)">1 point</b><br>🎨 For every person who guesses YOUR drawing: <b style="color:var(--text)">½ point</b><br><br>So draw clearly! The more people who get yours, the more you score.</p>
+                <div class="thumbs" id="thumbs"></div>
+            </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+            <div class="row" style="justify-content:space-between"><div class="muted">Everyone needs a phone on the same Wi-Fi as this computer.</div><button class="btn gold big" onclick="openLobby()">▶ OPEN THE GAME</button></div>
+        </div>
+    </div>
+</section>
+
+<section id="screen-lobby" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <button class="btn" onclick="toSetup()">⬅ Setup</button>
+            <h1 class="logo">🎨 SKETCH<small>JOIN ON YOUR PHONE</small></h1>
+            <span style="width:80px"></span>
+        </div>
+        <div class="grid2">
+            <div class="panel" style="text-align:center">
+                <h2>Scan to join</h2>
+                <div class="qr-box"><div id="qr"></div></div>
+                <div id="join-url" style="margin-top:10px; font-weight:800; font-size:1.15rem; word-break:break-all"></div>
+            </div>
+            <div class="panel">
+                <h2><span id="lobby-count">0</span> players joined</h2>
+                <div id="lobby-names" style="min-height:120px"></div>
+                <p class="muted" id="lobby-mode"></p>
+                <div class="row" style="justify-content:flex-end; margin-top:14px"><button class="btn gold big" id="start-btn" onclick="startRound(1)">🖌️ Start drawing</button></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="screen-game" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="toSetup()">⚙️ Setup</button></div>
+            <h1 class="logo" style="font-size:1.5rem">🎨 SKETCH <span class="muted" style="font-size:1rem" id="g-round"></span></h1>
+            <div class="row"><button class="btn" onclick="showJoin()">📱 Join code</button><button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button></div>
+        </div>
+        <div class="stage">
+            <div id="g-main"></div>
+            <div class="panel lb"><h2>🏅 Scores</h2><div id="g-lb"></div></div>
+        </div>
+        <div class="controls"><div class="say" id="g-say"></div><div class="row" id="g-btns"></div><div id="g-review"></div></div>
+    </div>
+</section>
+
+<div id="final" class="overlay hidden"><div class="box"><div style="font-size:4rem">🏆</div><h1>FINAL SCORES</h1><div class="lb" id="final-lb" style="text-align:left"></div>
+    <div class="row" style="justify-content:center; margin-top:18px"><button class="btn gold big" onclick="playAgain()">Play again</button><button class="btn big" onclick="$('final').classList.add('hidden')">Close</button><a class="btn big" href="index.html">🏠 Hub</a></div></div></div>
+<div id="joinpop" class="overlay hidden" onclick="this.classList.add('hidden')"><div class="box"><div class="qr-box"><div id="qr2"></div></div><div id="join-url2" style="margin-top:10px; font-weight:800; font-size:1.2rem"></div><p class="muted">Late players can join any time and draw next round. Tap to close.</p></div></div>
+
+<script src="sketch-data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const fmt = n => String(Math.round(n * 10) / 10);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let setup = Object.assign({ mode: 'restoration', piece: 'half', knows: true, drawSecs: 90, guessSecs: 30, rounds: 2 }, load('sketch_setup', {}));
+let hostKey = '', origin = '', st = null, timer = null;
+let used = new Set();   // drawings / phrases already used this game
+
+let actx = null;
+function tone(f, start, dur, type = 'triangle', vol = .16) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .05); } catch (e) {} }
+const sfx = { reveal() { [330, 392, 523, 659].forEach((f, i) => tone(f, i * .1, .4)); }, go() { [392, 523].forEach((f, i) => tone(f, i * .12, .25)); }, tick() { tone(880, 0, .08, 'square', .05); } };
+
+function show(id) { ['screen-setup', 'screen-lobby', 'screen-game'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+/* ---------- setup ---------- */
+function chips(el, list, keyName, label) {
+    $(el).innerHTML = list.map(v => `<button class="chip ${setup[keyName] === v ? 'on' : ''}" data-v='${JSON.stringify(v)}'>${label(v)}</button>`).join('');
+    $(el).querySelectorAll('.chip').forEach(b => b.onclick = () => { setup[keyName] = JSON.parse(b.dataset.v); save('sketch_setup', setup); renderSetup(); });
+}
+function renderSetup() {
+    const modes = [
+        ['restoration', '🧩 Restoration', 'Every phone gets a different piece of a scripture picture (half or a corner). Finish the drawing, then everyone guesses what it is.'],
+        ['egyptian', '𓂀 Reformed Egyptian', 'Draw a famous scripture phrase using only symbols and pictures. No letters or numbers! Everyone picks the right phrase from 4 choices.'],
+    ];
+    $('mode-cards').innerHTML = modes.map(([v, t, d]) => `<button class="mode ${setup.mode === v ? 'on' : ''}" data-v="${v}"><b>${t}</b><span>${d}</span></button>`).join('');
+    $('mode-cards').querySelectorAll('.mode').forEach(b => b.onclick = () => { setup.mode = b.dataset.v; save('sketch_setup', setup); renderSetup(); });
+    $('resto-opts').classList.toggle('hidden', setup.mode !== 'restoration');
+    chips('piece-chips', ['half', 'quarter'], 'piece', v => v === 'half' ? '½ Half (easier)' : '¼ Quarter (harder)');
+    chips('knows-chips', [true, false], 'knows', v => v ? '✅ Yes, tell them' : '❓ No, they must figure it out');
+    chips('draw-chips', [60, 90, 120], 'drawSecs', v => v + 's');
+    chips('guess-chips', [20, 30, 45], 'guessSecs', v => v + 's');
+    chips('round-chips', [1, 2, 3], 'rounds', v => String(v));
+    $('how').innerHTML = setup.mode === 'restoration'
+        ? `<li>Everyone joins on their phone.</li><li>Each phone gets a <b style="color:var(--text)">different</b> scripture picture, but only the ${setup.piece === 'half' ? 'half' : 'quarter'} of it is shown.</li><li>${setup.knows ? 'You are told what it is. Draw the rest of it!' : 'You are NOT told what it is. Figure it out and finish it!'}</li><li>Then the drawings go up on the big screen one at a time and everyone types a guess.</li>`
+        : `<li>Everyone joins on their phone.</li><li>Each phone gets a <b style="color:var(--text)">secret scripture phrase</b>.</li><li>Draw it with symbols only, like ancient writing on gold plates. No letters, numbers or words!</li><li>Each drawing goes on the big screen and everyone picks the right phrase from 4 choices.</li>`;
+    if (!$('thumbs').innerHTML) {
+        $('thumbs').innerHTML = shuffle(SKETCH_DRAWINGS).slice(0, 4).map(d => `<canvas width="240" height="240" data-id="${d.id}"></canvas>`).join('');
+        $('thumbs').querySelectorAll('canvas').forEach(c => renderSketch(c, { starter: c.dataset.id, full: true }));
+    }
+}
+
+async function connect() {
+    try {
+        const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
+        hostKey = info.hostKey || '';
+        origin = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ? (info.publicUrl || (info.lanUrls && info.lanUrls[0]) || location.origin) : location.origin;
+        return hostKey ? 'ok' : 'nokey';
+    } catch (e) { return 'offline'; }
+}
+async function hostAct(action, extra) {
+    const r = await fetch('/api/sketch/host', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: hostKey, action }, extra || {})) });
+    const out = await r.json();
+    if (out.error) { alert(out.error); return null; }
+    st = out; render(); return out;
+}
+async function poll() { try { st = await (await fetch('/api/sketch?key=' + encodeURIComponent(hostKey), { cache: 'no-store' })).json(); render(); } catch (e) {} }
+function startPoll() { clearInterval(timer); timer = setInterval(poll, 1000); }
+
+function needServer(status) {
+    alert(status === 'offline'
+        ? 'Scripture Sketch needs the game server for the phones. Close this page, double-click Start Game Hub.bat in the game folder, and open Sketch from the page it opens.'
+        : 'Open Scripture Sketch on the computer running the game (localhost:8080) to host it.');
+}
+async function openLobby() {
+    const s = await connect();
+    if (s !== 'ok') return needServer(s);
+    if (st && !['idle', 'over'].includes(st.phase) && !confirm('Start a new game? The one in progress will end.')) return;
+    used = new Set();
+    await hostAct('open');
+    drawQR('qr', 'join-url');
+    show('screen-lobby'); startPoll();
+}
+function drawQR(el, urlEl) {
+    const url = origin + '/sketch-play.html';
+    $(urlEl).textContent = url; $(el).innerHTML = '';
+    if (typeof QRCode !== 'undefined') new QRCode($(el), { text: url, width: 250, height: 250, correctLevel: QRCode.CorrectLevel.M });
+    else $(el).innerHTML = '<div style="color:#333;padding:20px">QR code needs internet.<br>Type the address below.</div>';
+}
+function showJoin() { drawQR('qr2', 'join-url2'); $('joinpop').classList.remove('hidden'); }
+function toSetup() { show('screen-setup'); renderSetup(); renderResume(); }
+function renderResume() {
+    const on = st && ['lobby', 'draw', 'guess', 'reveal', 'scores'].includes(st.phase);
+    $('resume').classList.toggle('hidden', !on);
+    if (on) $('resume-text').textContent = st.phase === 'lobby' ? `${st.players.length} players in the lobby` : `Round ${st.round} of ${st.rounds} · ${st.players.length} players`;
+}
+async function resume() { if (st.phase === 'lobby') { drawQR('qr', 'join-url'); show('screen-lobby'); } else show('screen-game'); shownKey = ''; render(); startPoll(); }
+async function closeGame() { if (confirm('End the game in progress?')) { await hostAct('close'); renderResume(); } }
+function playAgain() { $('final').classList.add('hidden'); openLobby(); }
+function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+
+/* ---------- making the secret prompts ---------- */
+function pickFresh(list, idOf, n) {
+    let fresh = shuffle(list.filter(x => !used.has(idOf(x))));
+    if (fresh.length < n) { used = new Set(); fresh = shuffle(list); }   // ran out: start over
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(fresh[i % fresh.length]);
+    out.forEach(x => used.add(idOf(x)));
+    return out;
+}
+async function startRound(n) {
+    const pids = st.players.map(p => p.pid);
+    if (!pids.length) return alert('Nobody has joined yet.');
+    const prompts = {};
+    if (setup.mode === 'egyptian') {
+        const picks = pickFresh(SKETCH_PHRASES, x => x.phrase, pids.length);
+        pids.forEach((pid, i) => {
+            const right = picks[i];
+            const wrong = shuffle(SKETCH_PHRASES.filter(x => x.phrase !== right.phrase)).slice(0, 3);
+            const options = shuffle([right, ...wrong]).map(x => x.phrase);
+            prompts[pid] = { kind: 'egyptian', phrase: right.phrase, ref: right.ref, options, correct: options.indexOf(right.phrase) };
+        });
+    } else {
+        const picks = pickFresh(SKETCH_DRAWINGS, x => x.id, pids.length);
+        pids.forEach((pid, i) => {
+            const d = picks[i];
+            prompts[pid] = { kind: 'restoration', starter: d.id, region: pickRegion(d, setup.piece), label: d.label, answer: d.answer, not: d.not, knows: setup.knows, ref: d.ref };
+        });
+    }
+    sfx.go();
+    advanced = '';
+    if (await hostAct('draw', { mode: setup.mode, prompts, seconds: setup.drawSecs, round: n, rounds: setup.rounds })) show('screen-game');
+}
+
+/* ---------- the game screen ---------- */
+let shownKey = '', advanced = '', finalShown = '', lastTick = -1;
+const drawingFor = pid => (st.prompts || {})[pid];
+
+function render() {
+    if (!st) return;
+    if (!$('screen-lobby').classList.contains('hidden')) {
+        $('lobby-count').textContent = st.players.length;
+        $('lobby-names').innerHTML = st.players.length ? st.players.map(p => `<span class="namechip ${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('') : '<p class="muted">Waiting for people to scan the code…</p>';
+        $('lobby-mode').textContent = setup.mode === 'egyptian' ? 'Mode: Reformed Egyptian' : `Mode: Restoration (${setup.piece} pieces)`;
+        $('start-btn').disabled = !st.players.length;
+        return;
+    }
+    if ($('screen-game').classList.contains('hidden')) return;
+    $('g-lb').innerHTML = st.players.map((p, i) => `<div class="p"><span>${i + 1}. ${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('');
+    $('g-round').textContent = st.rounds ? `· Round ${st.round} of ${st.rounds}` : '';
+    const secs = Math.ceil(st.remaining / 1000);
+    const step = [st.id, st.phase, st.round, st.showIdx].join('|');
+
+    if (st.phase === 'draw') {
+        const artists = st.players.filter(p => drawingFor(p.pid));
+        const drew = artists.filter(p => p.drew).length;
+        $('g-main').innerHTML = `<div class="panel" style="text-align:center"><h2>${st.mode === 'egyptian' ? '𓂀 Draw your phrase in symbols!' : '🧩 Finish your piece of the picture!'}</h2>
+            <div class="bigtimer ${secs <= 10 ? 'low' : ''}">${secs}</div><p class="muted">seconds left</p>
+            ${artists.map(p => `<span class="namechip ${p.drew ? 'done' : ''} ${p.online || p.drew ? '' : 'off'}">${p.drew ? '✓' : '✏️'} ${esc(p.name)}</span>`).join('')}</div>`;
+        $('g-say').textContent = `${drew} of ${artists.length} drawings are in.`;
+        $('g-btns').innerHTML = `<button class="btn gold big" onclick="toGuessing()" ${drew ? '' : 'disabled'}>⏭ Done drawing, start guessing</button>`;
+        $('g-review').innerHTML = '';
+        if (secs <= 5 && secs > 0 && secs !== lastTick) { lastTick = secs; sfx.tick(); }
+        // Everyone is done, or time ran out (give phones a moment to send what they have)
+        if (advanced !== step && ((drew && drew >= artists.length) || st.remaining <= 0)) {
+            advanced = step;
+            setTimeout(toGuessing, st.remaining <= 0 ? 2000 : 800);
+        }
+        shownKey = step;
+        return;
+    }
+    if (st.phase === 'guess') {
+        if (shownKey !== step) {
+            shownKey = step;
+            $('g-main').innerHTML = `<div style="text-align:center; margin-bottom:8px" class="muted">Drawing ${st.showIdx + 1} of ${st.showCount}</div><canvas class="art" id="art" width="900" height="900"></canvas>`;
+            renderSketch($('art'), { starter: st.art.starter, region: st.art.region, strokes: st.art.strokes });
+            $('g-review').innerHTML = '';
+            sfx.go();
+        }
+        const done = st.remaining <= 0 || (st.guessersTotal > 0 && st.guessCount >= st.guessersTotal);
+        const who = (st.guesses || []).map(g => `<span class="namechip done">✓ ${esc(g.name)}</span>`).join('');
+        $('g-say').innerHTML = done ? 'Guessing is over!' : `${st.mode === 'egyptian' ? 'Which phrase is it? Pick on your phone!' : 'What is it? Type your guess on your phone!'} <span class="bigtimer ${secs <= 5 ? 'low' : ''}" style="font-size:1.6rem; display:inline">⏱ ${secs}</span><div style="margin-top:6px">${who}</div>`;
+        $('g-btns').innerHTML = `<button class="btn gold big ${done ? 'pulse' : ''}" onclick="doReveal()">🎉 Reveal the answer</button>`;
+        if (secs <= 5 && secs > 0 && secs !== lastTick) { lastTick = secs; sfx.tick(); }
+        const close = (st.guesses || []).filter(g => !g.correct && g.text);
+        $('g-review').innerHTML = done && close.length ? `<div class="review"><div class="muted" style="margin-bottom:6px">Any of these close enough? (The answer is <b style="color:var(--text)">${esc((drawingFor(st.artistPid) || {}).label || '?')}</b>)</div>
+            ${close.map(g => `<div class="r"><span><b>${esc(g.name)}</b>: “${esc(g.text)}”</span><button class="btn small" onclick="hostAct('accept', { pid: '${esc(g.pid)}' })">✅ Accept</button></div>`).join('')}</div>` : '';
+        // Nothing to check by hand: reveal on its own.
+        if (done && !close.length && advanced !== step) { advanced = step; setTimeout(doReveal, 1200); }
+        return;
+    }
+    if (st.phase === 'reveal') {
+        if (shownKey !== step) {
+            shownKey = step;
+            sfx.reveal();
+            const guesses = (st.guesses || []).map(g => `<span class="g ${g.correct ? 'ok' : 'no'}">${g.correct ? '✅' : '❌'} ${esc(g.name)} <small>${esc(g.text || (st.options || [])[g.choice] || '')}</small></span>`).join('');
+            const art = st.art.starter
+                ? `<div class="pair"><div><div class="cap">The original</div><canvas class="art" id="orig" width="700" height="700"></canvas></div><div><div class="cap">${esc(st.artist)}'s version</div><canvas class="art" id="art" width="700" height="700"></canvas></div></div>`
+                : `<div class="cap muted" style="text-align:center; margin-bottom:8px">Drawn by ${esc(st.artist)}</div><canvas class="art" id="art" width="900" height="900"></canvas>`;
+            $('g-main').innerHTML = art + `<div class="answer">${esc(st.answer)}</div><div class="muted" style="text-align:center">${esc(st.ref)}</div>
+                <div class="guesses">${guesses || '<span class="muted">Nobody guessed.</span>'}</div>`;
+            renderSketch($('art'), { starter: st.art.starter, region: st.art.region, strokes: st.art.strokes });
+            if ($('orig')) renderSketch($('orig'), { starter: st.art.starter, full: true });
+            const n = st.right.length;
+            $('g-say').textContent = n ? `${n} got it! ${st.artist} earns +${fmt(n * 0.5)}.` : `Nobody got it! No points for ${st.artist} this time.`;
+            const lastOne = st.showIdx + 1 >= st.showCount;
+            $('g-btns').innerHTML = `<button class="btn gold big" onclick="hostAct('next', { seconds: setup.guessSecs })">${lastOne ? '📊 Round scores' : 'Next drawing ▶'}</button>`;
+            $('g-review').innerHTML = '';
+        }
+        return;
+    }
+    if (st.phase === 'scores') {
+        if (shownKey !== step) {
+            shownKey = step;
+            const more = st.round < st.rounds;
+            $('g-main').innerHTML = `<div class="panel" style="text-align:center"><div style="font-size:3.5rem">📊</div><h2 style="font-size:1.8rem">Round ${st.round} of ${st.rounds} is done!</h2>
+                <div class="lb" style="max-width:480px; margin:12px auto 0; text-align:left">${st.players.map((p, i) => `<div class="p" style="font-size:1.15rem"><span>${i + 1}. ${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('')}</div></div>`;
+            $('g-say').textContent = more ? 'Ready for the next round?' : 'That was the last round!';
+            $('g-btns').innerHTML = (more ? `<button class="btn gold big" onclick="startRound(${st.round + 1})">🖌️ Start round ${st.round + 1}</button>` : '')
+                + `<button class="btn ${more ? '' : 'gold'} big" onclick="hostAct('end')">🏆 ${more ? 'End game now' : 'Final scores'}</button>`;
+            $('g-review').innerHTML = '';
+        }
+        return;
+    }
+    if (st.phase === 'over') {
+        $('g-main').innerHTML = ''; $('g-review').innerHTML = '';
+        $('g-say').textContent = 'Game over!';
+        $('g-btns').innerHTML = `<button class="btn gold big" onclick="showFinal()">🏆 Final scores</button><button class="btn big" onclick="playAgain()">Play again</button>`;
+        if (finalShown !== st.id) { finalShown = st.id; showFinal(); }
+        shownKey = step;
+    }
+}
+async function toGuessing() { if (st && st.phase === 'draw') { lastTick = -1; await hostAct('guess', { seconds: setup.guessSecs }); } }
+async function doReveal() { if (st && st.phase === 'guess') { lastTick = -1; await hostAct('reveal'); } }
+function showFinal() {
+    const medal = ['🥇', '🥈', '🥉'];
+    $('final-lb').innerHTML = st.players.map((p, i) => `<div class="p" style="font-size:1.15rem"><span>${medal[i] || (i + 1) + '.'} ${esc(p.name)}</span><b>${fmt(p.score)}</b></div>`).join('');
+    $('final').classList.remove('hidden'); sfx.reveal();
+}
+
+/* ---------- start ---------- */
+(async function () {
+    renderSetup();
+    if ((await connect()) === 'ok') { await poll(); renderResume(); }
+})();
+</script>
+</body>
+</html>

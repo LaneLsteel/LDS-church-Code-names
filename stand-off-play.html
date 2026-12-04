@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scripture Stand-Off</title>
+<link rel="stylesheet" href="stand-off.css">
+<style>
+    * { box-sizing: border-box; }
+    html { background: #120604; }
+    body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fdf2e9;
+           background: radial-gradient(circle at top, #4a1a0c 0%, #1f0a05 55%, #120604 100%); }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 16px 14px 110px; }
+    h1 { margin: 0; text-align: center; font-size: 1.8rem; color: #fbbf24; text-shadow: 0 0 18px rgba(251,191,36,.35); }
+    .sub { text-align: center; color: #d6b9a3; margin: 2px 0 14px; font-size: .92rem; }
+    .box { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .center { text-align: center; }
+    .big { font-size: 3rem; margin-bottom: 4px; }
+    .muted { color: #d6b9a3; font-size: .9rem; }
+    input { width: 100%; padding: 14px; font-size: 1.1rem; border-radius: 12px; border: 2px solid #7c4a2a; background: #2a120a; color: #fff; outline: none; margin-top: 10px; }
+    input:focus { border-color: #fbbf24; }
+    .btn { width: 100%; padding: 15px; font-size: 1.1rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; background: #f59e0b; color: #2a1203; margin-top: 10px; }
+    .btn.ghost { background: rgba(255,255,255,.1); color: #fdf2e9; }
+    .btn:disabled { opacity: .4; }
+    .err { color: #fca5a5; text-align: center; margin-top: 8px; min-height: 1.2em; }
+    .top { display: flex; justify-content: space-between; font-size: .85rem; color: #d6b9a3; margin-bottom: 8px; }
+    .hand { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .hand .so-card { cursor: pointer; transition: transform .15s; }
+    .hand .so-card.sel { outline: 4px solid #fbbf24; outline-offset: 2px; transform: scale(1.01); }
+    .so-challenge { padding: 12px 14px; }
+    .so-ch-title { font-size: 1.35rem; }
+    .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px 14px; background: linear-gradient(0deg, #120604 70%, transparent); }
+    .dock .btn { max-width: 520px; display: block; margin: 0 auto; }
+    .res { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 9px; background: rgba(0,0,0,.25); margin-bottom: 5px; }
+    .res.me { background: rgba(251,191,36,.18); }
+    .line { display: flex; justify-content: space-between; font-size: .92rem; padding: 2px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>⚔️ STAND-OFF</h1>
+    <div class="sub" id="sub">Scripture Stand-Off</div>
+    <div id="app"><div class="box center muted">Connecting…</div></div>
+</div>
+<div class="dock hidden" id="dock" style="display:none"></div>
+<script src="stand-off-cards.js"></script>
+<script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cardById = id => SO_CARDS.find(c => c.id === id);
+    let pid = '', savedName = '';
+    try { pid = localStorage.getItem('soPid') || ''; savedName = localStorage.getItem('soName') || ''; } catch (e) {}
+    if (!pid) { pid = 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem('soPid', pid); } catch (e) {} }
+
+    let s = null, shown = '', selected = null, flash = '';
+
+    async function poll() {
+        try { s = await (await fetch('/api/standoff?pid=' + encodeURIComponent(pid), { cache: 'no-store' })).json(); }
+        catch (e) { s = { offline: true }; }
+        render();
+    }
+    async function act(body) {
+        const r = await fetch('/api/standoff/player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ pid }, body)) });
+        return r.json();
+    }
+    function dock(html) { const d = $('dock'); d.innerHTML = html || ''; d.style.display = html ? 'block' : 'none'; }
+
+    function render() {
+        const me = s.me;
+        const key = s.offline ? 'off' : !me ? 'join:' + s.phase : [s.id, s.phase, s.round, me.played, me.score, me.hand.join(','), selected].join('|');
+        if (key === shown) return;
+        shown = key;
+        const app = $('app');
+        dock('');
+        $('sub').textContent = me ? `Playing as ${me.name} · ⭐ ${me.score}` : 'Scripture Stand-Off';
+        if (s.offline) { app.innerHTML = '<div class="box center"><div class="big">📡</div><b>Can\'t reach the game.</b><p class="muted">Make sure you\'re on the same Wi-Fi as the game computer, then reload.</p></div>'; return; }
+        if (!me) {
+            if (s.phase === 'idle') { app.innerHTML = '<div class="box center"><div class="big">⏳</div><b>No game open yet.</b><p class="muted">Keep this page open. You can join as soon as the host opens the game.</p></div>'; return; }
+            app.innerHTML = `<div class="box"><b>What's your name?</b><input id="name" maxlength="20" autocomplete="off" value="${esc(savedName)}"><button class="btn" id="join">JOIN</button><div class="err" id="err"></div></div>`;
+            $('join').onclick = join;
+            $('name').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+            return;
+        }
+        if (s.phase === 'lobby') {
+            app.innerHTML = `<div class="box center"><div class="big">🃏</div><b>You're in, ${esc(me.name)}!</b><p class="muted">When the game starts you'll get a secret hand of cards. Each round, play the card that fits the challenge best, but save some good ones for later!</p></div>`;
+            return;
+        }
+        const ch = s.challenge;
+        const ctx = { prev: me.prev, last: s.round === s.rounds, behind: me.behind };
+        const left = s.rounds - s.round + 1;
+        if (s.phase === 'choose') {
+            if (me.played) {
+                const c = cardById(me.played);
+                app.innerHTML = `<div class="top"><span>Round ${s.round} of ${s.rounds}</span><span>${me.hand.length} cards in hand</span></div>`
+                    + soChallengeHtml(ch)
+                    + `<div class="box center" style="margin-top:12px"><b>🔒 Locked in!</b><p class="muted" style="margin:4px 0 10px">Waiting for everyone… Watch the big screen.</p>${soCardHtml(c, ch, ctx)}</div>`;
+                dock('<button class="btn ghost" onclick="unplay()">Change my card</button>');
+                return;
+            }
+            const hand = me.hand.map(cardById).filter(Boolean)
+                .map(c => ({ c, power: soScore(c, ch, ctx).total })).sort((a, b) => b.power - a.power);
+            app.innerHTML = `<div class="top"><span>Round ${s.round} of ${s.rounds}</span><span>${me.hand.length} cards · ${left} round${left === 1 ? '' : 's'} left</span></div>`
+                + soChallengeHtml(ch)
+                + `<p class="muted center" style="margin:12px 0 0">Tap a card to play it. The number in the corner is its power for this challenge.${me.hand.length > left ? ' Remember, you only get to use each card once!' : ''}</p>`
+                + (flash ? `<div class="err">${esc(flash)}</div>` : '')
+                + `<div class="hand">${hand.map(h => soCardHtml(h.c, ch, ctx, selected === h.c.id ? 'sel' : '')).join('')}</div>`;
+            flash = '';
+            app.querySelectorAll('.hand .so-card').forEach(el => el.onclick = () => { selected = el.dataset.id; render(); });
+            if (selected && me.hand.includes(selected)) {
+                const c = cardById(selected);
+                dock(`<button class="btn" onclick="play()">Play ${esc(c.name)} (${soScore(c, ch, ctx).total})</button>`);
+            }
+            return;
+        }
+        if (s.phase === 'reveal') {
+            const r = s.myResult;
+            const rows = (s.results || []).map(x => `<div class="res ${r && x.name === me.name ? 'me' : ''}"><span>${x.place}. ${esc(x.name)}: ${esc((cardById(x.card) || {}).name)}</span><b>${x.total}</b></div>`).join('');
+            app.innerHTML = `<div class="top"><span>Round ${s.round} of ${s.rounds}</span><span>${me.hand.length} cards left</span></div>`
+                + (r ? `<div class="box center"><div class="big">${r.place === 1 ? '🏆' : r.points ? '👍' : '😅'}</div><b style="font-size:1.25rem">${r.place === 1 ? 'You won this round!' : `You placed #${r.place}`}</b>
+                    <p style="margin:6px 0">Power ${r.total} · <b>+${r.points} point${r.points === 1 ? '' : 's'}</b></p>
+                    <div style="text-align:left; max-width:260px; margin:0 auto">${r.lines.map(l => `<div class="line"><span>${esc(l.text)}</span><b>${l.n > 0 ? '+' : ''}${l.n}</b></div>`).join('')}</div></div>`
+                  : '<div class="box center"><b>You didn\'t play a card this round.</b></div>')
+                + `<div class="box"><b>This round</b><div style="margin-top:8px">${rows}</div></div>`;
+            return;
+        }
+        if (s.phase === 'over') {
+            app.innerHTML = `<div class="box center"><div class="big">${(['🏆', '🥈', '🥉'][me.rank - 1] || '🎉')}</div><b style="font-size:1.4rem">Game over!</b><p style="font-size:1.1rem">You finished #${me.rank} with ${me.score} points.</p><p class="muted">Thanks for playing!</p></div>`;
+            return;
+        }
+        app.innerHTML = '<div class="box center"><div class="big">👋</div><b>That game is over. Thanks for playing!</b><p class="muted">Keep this page open for the next game.</p></div>';
+    }
+
+    async function join() {
+        const name = $('name').value.trim();
+        if (!name) { $('err').textContent = 'Type your name first.'; return; }
+        $('join').disabled = true;
+        try {
+            const out = await act({ action: 'join', name });
+            if (out.error) { $('err').textContent = out.error; $('join').disabled = false; return; }
+            savedName = name; try { localStorage.setItem('soName', name); } catch (e) {}
+            shown = ''; poll();
+        } catch (e) { $('err').textContent = 'Could not join. Check your Wi-Fi.'; $('join').disabled = false; }
+    }
+    async function play() {
+        if (!selected) return;
+        const out = await act({ action: 'play', card: selected });
+        if (out.error) flash = out.error;
+        selected = null; shown = ''; poll();
+    }
+    async function unplay() { await act({ action: 'unplay' }); shown = ''; poll(); }
+
+    poll();
+    setInterval(() => { if (!(document.activeElement && document.activeElement.id === 'name')) poll(); }, 1200);
+</script>
+</body>
+</html>

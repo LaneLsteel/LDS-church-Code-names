@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Ward Says - Youth Game Hub</title>
+<script src="vendor/qrcode.min.js"></script>
+<style>
+    :root {
+        --bg1: #160b2b; --bg2: #0b0618; --panel: rgba(255,255,255,.06); --line: rgba(255,255,255,.13);
+        --gold: #fbbf24; --gold2: #f59e0b; --violet: #a78bfa; --red: #ef4444; --blue: #3b82f6; --green: #22c55e; --text: #f1f5f9; --muted: #a5a0c0;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    html { background: #0b0618; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text);
+           background: radial-gradient(circle at 50% -10%, #3b1d5e 0%, var(--bg1) 55%, var(--bg2) 100%) fixed; }
+    button { font: inherit; cursor: pointer; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 20px 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .logo { font-size: 1.9rem; font-weight: 900; letter-spacing: 1.5px; color: var(--gold); text-shadow: 0 0 22px rgba(251,191,36,.35); margin: 0; }
+    .logo small { display: block; font-size: .72rem; letter-spacing: 5px; color: var(--violet); text-shadow: none; }
+    .btn { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: .9rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: rgba(255,255,255,.15); }
+    .btn.gold { background: var(--gold); color: #1e1033; border-color: var(--gold); }
+    .btn.gold:hover { background: #fcd34d; }
+    .btn.green { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn.red { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    .btn.blue { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .btn.big { padding: 14px 22px; font-size: 1.1rem; border-radius: 12px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--gold); letter-spacing: .5px; }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type=text], textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #4c3d7a; background: #1d1238; color: #fff; font: inherit; outline: none; }
+    input[type=text]:focus, textarea:focus { border-color: var(--gold); }
+    .chip { border: 2px solid #4c3d7a; background: #1d1238; color: var(--text); padding: 8px 14px; border-radius: 999px; font-weight: 700; }
+    .chip.on { border-color: var(--gold); background: rgba(251,191,36,.15); color: var(--gold); }
+
+    /* ---------- Setup ---------- */
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    @media (max-width: 800px) { .setup-grid { grid-template-columns: 1fr; } }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab { border: none; background: rgba(255,255,255,.07); color: var(--muted); padding: 9px 14px; border-radius: 10px; font-weight: 800; }
+    .tab.on { background: var(--gold); color: #1e1033; }
+    .boardlist { max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .bitem { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.22); border: 2px solid transparent; cursor: pointer; }
+    .bitem.on { border-color: var(--gold); background: rgba(251,191,36,.1); }
+    .bitem .tick { width: 22px; height: 22px; flex: none; border-radius: 6px; border: 2px solid #6b5aa6; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #1e1033; margin-top: 1px; }
+    .bitem.on .tick { background: var(--gold); border-color: var(--gold); }
+    .bitem .q { font-weight: 700; }
+    .bitem .a { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+    .summary { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.35); }
+
+    /* ---------- Survey ---------- */
+    .qr-box { background: #fff; padding: 14px; border-radius: 14px; display: inline-block; }
+    .bigcount { font-size: 4rem; font-weight: 900; color: var(--gold); line-height: 1; }
+    .group { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; background: rgba(0,0,0,.22); margin-bottom: 5px; }
+    .group.top { background: rgba(251,191,36,.1); }
+    .group input[type=text] { padding: 6px 9px; border-width: 1px; }
+    .group .cnt { min-width: 64px; text-align: right; font-weight: 800; color: var(--gold); }
+    .group .rank { width: 24px; text-align: center; font-weight: 900; color: var(--violet); }
+    .x { border: none; background: none; color: #fca5a5; font-weight: 900; font-size: 1.1rem; padding: 2px 6px; }
+
+    /* ---------- Game ---------- */
+    #screen-game .wrap { max-width: 1250px; }
+    .scorebar { display: grid; grid-template-columns: 1fr 2.2fr 1fr; gap: 16px; align-items: stretch; margin-top: 14px; }
+    .team { border-radius: 16px; padding: 14px; text-align: center; border: 3px solid transparent; transition: .25s; cursor: pointer; }
+    .team.red { background: linear-gradient(160deg, rgba(239,68,68,.3), rgba(127,29,29,.35)); }
+    .team.blue { background: linear-gradient(160deg, rgba(59,130,246,.3), rgba(30,58,138,.35)); }
+    .team.active { border-color: var(--gold); box-shadow: 0 0 28px rgba(251,191,36,.45); transform: translateY(-2px); }
+    .team .name { font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-size: 1rem; }
+    .team .score { font-size: 3.4rem; font-weight: 900; line-height: 1.05; }
+    .team .tag { font-size: .75rem; font-weight: 800; letter-spacing: 2px; color: var(--gold); min-height: 1em; }
+    .qbox { border-radius: 16px; padding: 14px 18px; text-align: center; background: rgba(0,0,0,.3); border: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; }
+    .qbox .round { font-size: .78rem; letter-spacing: 3px; color: var(--violet); font-weight: 800; }
+    .qbox .question { font-size: 1.7rem; font-weight: 900; line-height: 1.2; margin: 6px 0; }
+    .qbox .pool { font-weight: 800; color: var(--gold); }
+    .double { display: inline-block; background: var(--gold); color: #1e1033; font-weight: 900; font-size: .72rem; letter-spacing: 2px; border-radius: 999px; padding: 3px 10px; margin-left: 6px; }
+
+    .board { margin: 18px auto 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: 12px;
+             padding: 16px; border-radius: 22px; background: linear-gradient(180deg, #2a1650, #1a0d33); border: 3px solid #6d4fc2; box-shadow: 0 0 40px rgba(109,79,194,.35), inset 0 0 30px rgba(0,0,0,.4); }
+    .tile { height: clamp(70px, 10vh, 120px); perspective: 900px; border: none; background: none; padding: 0; }
+    .tile .in { position: relative; width: 100%; height: 100%; transition: transform .6s; transform-style: preserve-3d; }
+    .tile.open .in { transform: rotateX(180deg); }
+    .tile .f, .tile .b { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; display: flex; align-items: center; }
+    .tile .f { justify-content: center; background: linear-gradient(180deg, #4c2f8f, #33206a); border: 2px solid #8b6fe0; }
+    .tile .f .n { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fde68a, var(--gold2)); color: #1e1033; font-weight: 900; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+    .tile .b { transform: rotateX(180deg); background: linear-gradient(180deg, #fef3c7, #fcd34d); color: #1e1033; border: 2px solid #fff7d6; justify-content: space-between; padding: 0 0 0 18px; overflow: hidden; }
+    .tile .b .t { font-weight: 900; font-size: clamp(1.2rem, 2.6vh, 1.8rem); text-transform: uppercase; text-align: left; line-height: 1.1; }
+    .tile .b .p { align-self: stretch; min-width: 76px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.7rem; background: #1e1033; color: var(--gold); }
+    .tile.unscored .b { background: linear-gradient(180deg, #e5e7eb, #cbd5e1); }
+    .tile.empty { visibility: hidden; }
+    .tile:not(.open):not(.empty):hover .f { border-color: var(--gold); }
+
+    .strikes { text-align: center; min-height: 54px; margin-top: 12px; font-size: 2.6rem; font-weight: 900; color: var(--red); letter-spacing: 10px; text-shadow: 0 0 14px rgba(239,68,68,.6); }
+    .controls { margin-top: 10px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid var(--line); }
+    .controls .say { font-weight: 800; font-size: 1.15rem; margin-bottom: 10px; text-align: center; }
+    .controls .row { justify-content: center; }
+    .keys { text-align: center; font-size: .78rem; color: var(--muted); margin-top: 8px; }
+
+    #bigx { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 50; gap: 30px; }
+    #bigx span { font-size: 16rem; font-weight: 900; color: var(--red); text-shadow: 0 0 40px rgba(239,68,68,.9), 0 0 4px #000; animation: pop .9s ease forwards; line-height: 1; }
+    @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+
+    .overlay { position: fixed; inset: 0; background: rgba(8,4,20,.9); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .overlay .box { text-align: center; max-width: 640px; }
+    .overlay h1 { font-size: 3.4rem; margin: 0 0 6px; color: var(--gold); }
+    .overlay .who { font-size: 2.2rem; font-weight: 900; }
+</style>
+</head>
+<body>
+
+<!-- ======================= SETUP ======================= -->
+<section id="screen-setup">
+    <div class="wrap">
+        <div class="topbar">
+            <a class="btn" href="index.html">🏠 Hub</a>
+            <h1 class="logo">THE WARD SAYS<small>GUESS WHAT THE GROUP SAID</small></h1>
+            <span style="width:72px"></span>
+        </div>
+
+        <div id="resume" class="panel hidden" style="margin-top:16px; border-color: var(--gold);">
+            <div class="row" style="justify-content: space-between;">
+                <div><b>A game is in progress.</b> <span class="muted" id="resume-text"></span></div>
+                <div class="row"><button class="btn gold" onclick="showGame()">▶ Keep playing</button><button class="btn" onclick="discardGame()">End it</button></div>
+            </div>
+        </div>
+
+        <div class="setup-grid">
+            <div class="panel">
+                <h2>1. Teams &amp; rounds</h2>
+                <div class="row" style="flex-wrap: nowrap;">
+                    <input type="text" id="name-red" maxlength="24" placeholder="Red Team" style="border-color:#7f1d1d">
+                    <input type="text" id="name-blue" maxlength="24" placeholder="Blue Team" style="border-color:#1e3a8a">
+                </div>
+                <div style="margin-top:14px" class="muted">How many rounds?</div>
+                <div class="row" style="margin-top:6px" id="round-chips"></div>
+                <div style="margin-top:14px" class="row">
+                    <button class="chip" id="double-chip" onclick="toggleDouble()">✖2 Last round counts double</button>
+                </div>
+                <div class="summary">
+                    <b>How to play</b>
+                    <div class="muted" style="margin-top:4px; line-height:1.5; font-size:.92rem">
+                        One player from each team faces off. Whoever names the higher answer wins control for their team.
+                        That team keeps guessing until they find every answer, or get 3 strikes. Then the other team gets
+                        <b>one</b> guess to steal all the points on the board.
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>2. Pick the questions</h2>
+                <div class="tabs">
+                    <button class="tab" data-tab="survey" onclick="setTab('survey')">📱 Our survey</button>
+                    <button class="tab" data-tab="bank" onclick="setTab('bank')">📋 Ready-made</button>
+                    <button class="tab" data-tab="custom" onclick="setTab('custom')">✏️ My own</button>
+                </div>
+                <div id="tab-survey">
+                    <p class="muted" style="margin-top:0">Ask your group a few questions on their phones before you play. Their answers become the board, so the top answers really are what <i>your</i> ward said.</p>
+                    <button class="btn gold" onclick="openSurvey()">📱 Run a survey</button>
+                    <div class="boardlist" id="list-survey" style="margin-top:12px"></div>
+                </div>
+                <div id="tab-bank">
+                    <div class="row" style="margin-bottom:8px"><button class="btn" onclick="randomBank()">🎲 Random pick</button><button class="btn" onclick="clearPicked('b')">Clear</button></div>
+                    <div class="boardlist" id="list-bank"></div>
+                    <p class="muted" style="font-size:.8rem; margin-bottom:0">Ready-made points are our best guess at how a room of youth would answer.</p>
+                </div>
+                <div id="tab-custom">
+                    <p class="muted" style="margin-top:0; font-size:.9rem">Type a question, then one answer per line with its points. Leave a blank line between boards.</p>
+                    <textarea id="custom-text" rows="9" spellcheck="false" placeholder="Name something you'd find at girls' camp&#10;Sleeping bag = 30&#10;Flashlight = 22&#10;Bug spray = 15&#10;&#10;Name a Book of Mormon prophet&#10;Nephi = 35&#10;Alma = 25"></textarea>
+                    <div class="row" style="margin-top:8px"><button class="btn gold" onclick="saveCustom()">Save my boards</button><span class="muted" id="custom-msg"></span></div>
+                    <div class="boardlist" id="list-custom" style="margin-top:10px"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+            <div class="row" style="justify-content: space-between;">
+                <div id="pick-summary" class="muted"></div>
+                <button class="btn gold big" onclick="startGame()">▶ START GAME</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================= SURVEY (host) ======================= -->
+<section id="screen-survey" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <button class="btn" onclick="showSetup()">⬅ Back to setup</button>
+            <h1 class="logo">THE WARD SAYS<small>SURVEY</small></h1>
+            <span style="width:120px"></span>
+        </div>
+        <div id="survey-body" style="margin-top:18px"></div>
+    </div>
+</section>
+
+<!-- ======================= GAME ======================= -->
+<section id="screen-game" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <div class="row">
+                <a class="btn" href="index.html">🏠 Hub</a>
+                <button class="btn" onclick="showSetup()">⚙️ Setup</button>
+            </div>
+            <h1 class="logo" style="font-size:1.5rem">THE WARD SAYS</h1>
+            <div class="row">
+                <button class="btn" onclick="openHostWindow()" title="Opens the answers in a separate window. Keep it on your laptop screen, not the projector.">🔑 Host answers</button>
+                <button class="btn" id="undo-btn" onclick="undo()" title="Undo (U)">↩ Undo</button>
+                <button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+            </div>
+        </div>
+
+        <div class="scorebar">
+            <div class="team red" id="team-red" onclick="editScore('red')" title="Click to change the score">
+                <div class="name" id="tname-red"></div><div class="score" id="tscore-red">0</div><div class="tag" id="ttag-red"></div>
+            </div>
+            <div class="qbox">
+                <div class="round" id="g-round"></div>
+                <div class="question" id="g-question"></div>
+                <div class="pool" id="g-pool"></div>
+            </div>
+            <div class="team blue" id="team-blue" onclick="editScore('blue')" title="Click to change the score">
+                <div class="name" id="tname-blue"></div><div class="score" id="tscore-blue">0</div><div class="tag" id="ttag-blue"></div>
+            </div>
+        </div>
+
+        <div class="board" id="g-board"></div>
+        <div class="strikes" id="g-strikes"></div>
+        <div class="controls">
+            <div class="say" id="g-say"></div>
+            <div class="row" id="g-buttons"></div>
+            <div class="keys">Keys: <b>1–8</b> reveal an answer · <b>X</b> strike · <b>U</b> undo · <b>Enter</b> next round</div>
+        </div>
+    </div>
+</section>
+
+<div id="bigx" class="hidden"></div>
+
+<div id="final" class="overlay hidden">
+    <div class="box">
+        <div style="font-size:4rem">🏆</div>
+        <h1 id="final-title">WINNER</h1>
+        <div class="who" id="final-who"></div>
+        <p class="muted" id="final-score" style="font-size:1.2rem"></p>
+        <div class="row" style="justify-content:center; margin-top:18px">
+            <button class="btn gold big" onclick="playAgain()">Play again</button>
+            <button class="btn big" onclick="closeFinal()">See the board</button>
+            <a class="btn big" href="index.html">🏠 Hub</a>
+        </div>
+    </div>
+</div>
+
+<script src="ward-says-questions.js"></script>
+<script>
+/* ======================= helpers ======================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const KEYS = { setup: 'wardsays_setup', custom: 'wardsays_custom', survey: 'wardsays_survey_boards', game: 'wardsays_game', review: 'wardsays_review' };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ======================= sounds (made in the browser, no files) ======================= */
+let actx = null;
+function tone(freq, start, dur, type = 'sine', vol = 0.18) {
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start;
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) {}
+}
+const sfx = {
+    ding() { tone(880, 0, 0.35); tone(1320, 0.12, 0.5); },
+    buzz() { tone(110, 0, 0.7, 'sawtooth', 0.22); tone(116, 0, 0.7, 'square', 0.08); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.4, 'triangle', 0.2)); },
+};
+
+/* ======================= setup ======================= */
+let setup = Object.assign({ red: '', blue: '', rounds: 4, doubleLast: true, picked: [], tab: 'bank' }, load(KEYS.setup, {}));
+let customBoards = load(KEYS.custom, { text: '', boards: [] });
+let surveyBoards = load(KEYS.survey, []);
+let game = load(KEYS.game, null);
+
+function boardFor(key) {
+    const [src, i] = [key[0], Number(key.slice(2))];
+    if (src === 'b') return WARD_SAYS_BOARDS[i];
+    if (src === 's') return surveyBoards[i];
+    if (src === 'c') return customBoards.boards[i];
+}
+function saveSetup() {
+    setup.red = $('name-red').value.trim();
+    setup.blue = $('name-blue').value.trim();
+    setup.picked = setup.picked.filter(k => boardFor(k));
+    save(KEYS.setup, setup);
+}
+
+function renderSetup() {
+    $('name-red').value = setup.red; $('name-blue').value = setup.blue;
+    $('round-chips').innerHTML = [3, 4, 5, 6, 8].map(n => `<button class="chip ${setup.rounds === n ? 'on' : ''}" onclick="setRounds(${n})">${n}</button>`).join('');
+    $('double-chip').classList.toggle('on', !!setup.doubleLast);
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === setup.tab));
+    ['survey', 'bank', 'custom'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== setup.tab));
+    const item = (key, b, extra = '') => `<div class="bitem ${setup.picked.includes(key) ? 'on' : ''}" onclick="togglePick('${key}')">
+            <div class="tick">${setup.picked.includes(key) ? '✓' : ''}</div>
+            <div><div class="q">${esc(b.q)}${extra}</div><div class="a">${b.a.slice(0, 4).map(x => esc(x[0])).join(' · ')}${b.a.length > 4 ? ' …' : ''}</div></div></div>`;
+    $('list-bank').innerHTML = WARD_SAYS_BOARDS.map((b, i) => item('b:' + i, b)).join('');
+    $('list-survey').innerHTML = surveyBoards.length
+        ? surveyBoards.map((b, i) => item('s:' + i, b, ` <span class="muted" style="font-size:.78rem">(${b.people} answered)</span>`)).join('')
+        : '<p class="muted" style="margin:0">No survey boards yet.</p>';
+    $('custom-text').value = customBoards.text || '';
+    $('list-custom').innerHTML = customBoards.boards.map((b, i) => item('c:' + i, b)).join('');
+    renderSummary();
+    renderResume();
+}
+
+function renderSummary() {
+    const picked = setup.picked.filter(k => boardFor(k));
+    const n = setup.rounds;
+    let txt;
+    if (!picked.length) txt = `<b>${n} rounds</b> of random ready-made questions. Tick questions above to choose them yourself.`;
+    else if (picked.length >= n) txt = `<b>${n} rounds</b> using ${picked.length > n ? 'the first ' + n + ' of ' : ''}your ${picked.length} picked question${picked.length === 1 ? '' : 's'}.`;
+    else txt = `<b>${n} rounds</b>: your ${picked.length} picked question${picked.length === 1 ? '' : 's'} + ${n - picked.length} random ready-made.`;
+    $('pick-summary').innerHTML = txt + (setup.doubleLast ? ' Last round counts double.' : '');
+}
+
+function renderResume() {
+    const on = game && game.phase !== 'over';
+    $('resume').classList.toggle('hidden', !on);
+    if (on) $('resume-text').textContent = `Round ${game.round + 1} of ${game.boards.length} · ${game.teams.red.name} ${game.teams.red.score} – ${game.teams.blue.name} ${game.teams.blue.score}`;
+}
+
+function setRounds(n) { saveSetup(); setup.rounds = n; save(KEYS.setup, setup); renderSetup(); }
+function toggleDouble() { saveSetup(); setup.doubleLast = !setup.doubleLast; save(KEYS.setup, setup); renderSetup(); }
+function setTab(t) { saveSetup(); setup.tab = t; save(KEYS.setup, setup); renderSetup(); }
+function togglePick(key) {
+    saveSetup();
+    const i = setup.picked.indexOf(key);
+    if (i >= 0) setup.picked.splice(i, 1); else setup.picked.push(key);
+    save(KEYS.setup, setup); renderSetup();
+}
+function clearPicked(src) { saveSetup(); setup.picked = setup.picked.filter(k => k[0] !== src); save(KEYS.setup, setup); renderSetup(); }
+function randomBank() {
+    saveSetup();
+    const others = setup.picked.filter(k => k[0] !== 'b');
+    const need = Math.max(1, setup.rounds - others.length);
+    setup.picked = others.concat(shuffle(WARD_SAYS_BOARDS.map((_, i) => 'b:' + i)).slice(0, need));
+    save(KEYS.setup, setup); renderSetup();
+}
+
+// "My own" boards: question line, then "answer = points" lines; blank line between boards.
+function parseCustom(text) {
+    const boards = [], problems = [];
+    text.replace(/\r/g, '').split(/\n\s*\n/).forEach(block => {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+        const q = lines[0];
+        const a = [];
+        lines.slice(1).forEach(l => {
+            const m = l.match(/^(.*?)\s*(?:=|:|-|–)\s*(\d+)\s*$/);
+            if (m && m[1]) a.push([m[1], Number(m[2])]);
+            else if (l) a.push([l.replace(/\s*\d+\s*$/, ''), 0]);
+        });
+        if (a.length < 2) { problems.push(`"${q.slice(0, 40)}" needs at least 2 answers`); return; }
+        // No points given: count down from the top.
+        a.forEach((x, i) => { if (!x[1]) x[1] = Math.max(2, 40 - i * 7); });
+        a.sort((x, y) => y[1] - x[1]);
+        boards.push({ q, a: a.slice(0, 8) });
+    });
+    return { boards, problems };
+}
+function saveCustom() {
+    saveSetup();
+    const text = $('custom-text').value;
+    const { boards, problems } = parseCustom(text);
+    const before = customBoards.boards.length;
+    customBoards = { text, boards };
+    save(KEYS.custom, customBoards);
+    // Keep picks valid; pick every board that was just added.
+    setup.picked = setup.picked.filter(k => k[0] !== 'c' || Number(k.slice(2)) < boards.length);
+    for (let i = before; i < boards.length; i++) if (!setup.picked.includes('c:' + i)) setup.picked.push('c:' + i);
+    save(KEYS.setup, setup);
+    renderSetup();
+    $('custom-msg').textContent = `${boards.length} board${boards.length === 1 ? '' : 's'} saved.` + (problems.length ? ' Skipped: ' + problems.join('; ') : '');
+}
+
+function showSetup() {
+    $('screen-setup').classList.remove('hidden'); $('screen-survey').classList.add('hidden'); $('screen-game').classList.add('hidden');
+    $('final').classList.add('hidden');
+    clearInterval(surveyPoll);
+    renderSetup();
+}
+
+/* ======================= game ======================= */
+let undoStack = [];
+
+function startGame() {
+    saveSetup();
+    if (game && game.phase !== 'over' && !confirm('Start a new game? The game in progress will end.')) return;
+    const picked = setup.picked.map(boardFor).filter(Boolean);
+    const pickedBank = new Set(setup.picked.filter(k => k[0] === 'b'));
+    const fill = shuffle(WARD_SAYS_BOARDS.filter((_, i) => !pickedBank.has('b:' + i)));
+    const boards = picked.concat(fill).slice(0, setup.rounds).map(b => ({ q: b.q, a: b.a.slice(0, 8).map(x => [String(x[0]), Number(x[1]) || 0]) }));
+    game = {
+        teams: { red: { name: setup.red || 'Red Team', score: 0 }, blue: { name: setup.blue || 'Blue Team', score: 0 } },
+        boards, doubleLast: !!setup.doubleLast, round: -1,
+    };
+    undoStack = [];
+    newRound(0);
+    showGame();
+}
+
+function newRound(i) {
+    game.round = i;
+    const b = game.boards[i];
+    game.revealed = b.a.map(() => false);
+    game.scored = b.a.map(() => false);
+    game.strikes = 0; game.control = null; game.pool = 0; game.result = null;
+    game.phase = 'faceoff';
+    save(KEYS.game, game);
+}
+const mult = () => (game.doubleLast && game.boards.length > 1 && game.round === game.boards.length - 1 ? 2 : 1);
+const other = t => (t === 'red' ? 'blue' : 'red');
+
+function snapshot() { undoStack.push(JSON.stringify(game)); if (undoStack.length > 80) undoStack.shift(); }
+function commit() { save(KEYS.game, game); renderGame(); }
+function undo() {
+    if (!undoStack.length) return;
+    game = JSON.parse(undoStack.pop());
+    $('final').classList.add('hidden');
+    commit();
+}
+
+function reveal(i) {
+    const b = game.boards[game.round];
+    if (!b || i >= b.a.length || game.revealed[i] || game.phase === 'over') return;
+    snapshot();
+    game.revealed[i] = true;
+    if (game.phase === 'done') { commit(); return; }   // showing leftover answers: no points
+    game.scored[i] = true;
+    game.pool += b.a[i][1] * mult();
+    sfx.ding();
+    if (game.phase === 'steal') return endRound(other(game.control), 'steal');
+    if (game.phase === 'play' && game.revealed.every(Boolean)) return endRound(game.control, 'cleared');
+    commit();
+}
+
+function strike() {
+    if (!['faceoff', 'play'].includes(game.phase)) return;
+    snapshot();
+    sfx.buzz();
+    if (game.phase === 'faceoff') { flashX(1); commit(); return; }   // a wrong face-off answer: no strike counts
+    game.strikes++;
+    flashX(game.strikes);
+    if (game.strikes >= 3) game.phase = 'steal';
+    commit();
+}
+
+function giveControl(team) {
+    if (game.phase !== 'faceoff') return;
+    snapshot();
+    game.control = team; game.phase = 'play';
+    if (game.revealed.every(Boolean)) return endRound(team, 'cleared');
+    commit();
+}
+
+function stealMissed() {
+    if (game.phase !== 'steal') return;
+    snapshot();
+    sfx.buzz(); flashX(1);
+    endRound(game.control, 'held');
+}
+
+function endRound(team, how) {
+    game.teams[team].score += game.pool;
+    game.result = { team, pts: game.pool, how };
+    game.phase = 'done';
+    sfx.win();
+    commit();
+}
+
+function nextRound() {
+    if (game.phase !== 'done') return;
+    snapshot();
+    if (game.round + 1 < game.boards.length) { newRound(game.round + 1); commit(); }
+    else { game.phase = 'over'; commit(); showFinal(); }
+}
+
+function editScore(team) {
+    if (!game) return;
+    const v = prompt(`New score for ${game.teams[team].name}:`, game.teams[team].score);
+    if (v == null || v.trim() === '' || isNaN(Number(v))) return;
+    snapshot();
+    game.teams[team].score = Math.round(Number(v));
+    commit();
+}
+
+function flashX(n) {
+    const el = $('bigx');
+    el.innerHTML = '<span>✗</span>'.repeat(Math.max(1, Math.min(3, n)));
+    el.classList.remove('hidden');
+    clearTimeout(flashX.t);
+    flashX.t = setTimeout(() => el.classList.add('hidden'), 950);
+}
+
+function showGame() {
+    if (!game) return showSetup();
+    $('screen-setup').classList.add('hidden'); $('screen-survey').classList.add('hidden'); $('screen-game').classList.remove('hidden');
+    clearInterval(surveyPoll);
+    renderGame();
+    if (game.phase === 'over') showFinal();
+}
+
+function renderGame() {
+    const g = game, b = g.boards[g.round], m = mult();
+    ['red', 'blue'].forEach(t => {
+        $('tname-' + t).textContent = g.teams[t].name;
+        $('tscore-' + t).textContent = g.teams[t].score;
+        const active = (g.phase === 'play' && g.control === t) || (g.phase === 'steal' && g.control === other(t));
+        $('team-' + t).classList.toggle('active', active);
+        $('ttag-' + t).textContent = g.phase === 'play' && g.control === t ? 'IN CONTROL' : g.phase === 'steal' && g.control === other(t) ? 'STEALING' : g.result && g.result.team === t ? `+${g.result.pts}` : '';
+    });
+    $('g-round').innerHTML = `ROUND ${g.round + 1} OF ${g.boards.length}` + (m > 1 ? '<span class="double">DOUBLE POINTS</span>' : '');
+    $('g-question').textContent = b.q;
+    $('g-pool').textContent = g.phase === 'done' || g.phase === 'over' ? `${g.result ? g.teams[g.result.team].name + ' banked ' + g.result.pts + ' points' : ''}` : `Points on the board: ${g.pool}`;
+
+    const n = b.a.length, slots = Math.max(n <= 4 ? 4 : 8, n);
+    const rows = slots / 2;
+    $('g-board').style.gridTemplateRows = `repeat(${rows}, auto)`;
+    let html = '';
+    for (let i = 0; i < slots; i++) {
+        const a = b.a[i];
+        if (!a) { html += '<div class="tile empty"></div>'; continue; }
+        const cls = ['tile', g.revealed[i] ? 'open' : '', g.revealed[i] && !g.scored[i] ? 'unscored' : ''].join(' ');
+        html += `<button class="${cls}" onclick="reveal(${i})" title="Reveal (${i + 1})"><div class="in">
+            <div class="f"><div class="n">${i + 1}</div></div>
+            <div class="b"><div class="t">${esc(a[0])}</div><div class="p">${a[1]}</div></div></div></button>`;
+    }
+    $('g-board').innerHTML = html;
+    $('g-strikes').textContent = '✗'.repeat(g.strikes);
+
+    const T = t => esc(g.teams[t].name);
+    let say = '', btns = '';
+    if (g.phase === 'faceoff') {
+        say = `Face-off! One player from each team: first to buzz answers. Reveal what they say, then give control to the team with the higher answer.`;
+        btns = `<button class="btn red big" onclick="giveControl('red')">${T('red')} plays</button>
+                <button class="btn big" onclick="strike()">✗ Not on the board</button>
+                <button class="btn blue big" onclick="giveControl('blue')">${T('blue')} plays</button>`;
+    } else if (g.phase === 'play') {
+        say = `${T(g.control)} is guessing. Click the answer they say, or give a strike. (${3 - g.strikes} strike${3 - g.strikes === 1 ? '' : 's'} left)`;
+        btns = `<button class="btn red big" onclick="strike()">✗ Strike</button>`;
+    } else if (g.phase === 'steal') {
+        say = `3 strikes! ${T(other(g.control))} gets ONE guess to steal ${g.pool} points. Talk it over, then click their answer if it's on the board.`;
+        btns = `<button class="btn big" onclick="stealMissed()">✗ Steal missed: ${T(g.control)} keeps the points</button>`;
+    } else if (g.phase === 'done') {
+        const r = g.result;
+        say = r.how === 'steal' ? `🎉 ${T(r.team)} stole it! +${r.pts} points.` : r.how === 'cleared' ? `🎉 ${T(r.team)} found every answer! +${r.pts} points.` : `🛡️ The steal missed. ${T(r.team)} banks ${r.pts} points.`;
+        say += g.revealed.every(Boolean) ? '' : ' <span class="muted">(Click the other tiles to show the rest of the board.)</span>';
+        btns = `<button class="btn gold big" onclick="nextRound()">${g.round + 1 < g.boards.length ? 'Next round ▶' : 'See who won 🏆'}</button>`;
+    } else if (g.phase === 'over') {
+        say = 'Game over!';
+        btns = `<button class="btn gold big" onclick="showFinal()">🏆 Results</button><button class="btn big" onclick="playAgain()">Play again</button>`;
+    }
+    $('g-say').innerHTML = say;
+    $('g-buttons').innerHTML = btns;
+    $('undo-btn').disabled = !undoStack.length;
+    renderHostWindow();
+}
+
+/* ======================= host answers window (for the host's own screen) ======================= */
+let hostWin = null;
+function openHostWindow() {
+    hostWin = window.open('', 'wardsays-host', 'width=440,height=700');
+    if (!hostWin) return alert('The browser blocked the window. Allow pop-ups for this page, then try again.');
+    hostWin.document.title = 'Host answers · The Ward Says';
+    hostWin.document.body.style.cssText = 'margin:0;padding:14px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#160b2b;color:#f1f5f9';
+    renderHostWindow();
+    hostWin.focus();
+}
+function renderHostWindow() {
+    if (!hostWin || hostWin.closed || !game) return;
+    const b = game.boards[game.round];
+    if (!b) return;
+    const d = hostWin.document;
+    d.body.innerHTML = `
+        <div style="font-size:12px;letter-spacing:2px;color:#a78bfa;font-weight:800">ROUND ${game.round + 1} OF ${game.boards.length} · ONLY YOU SEE THIS</div>
+        <h2 style="margin:6px 0 12px;font-size:20px;line-height:1.25">${esc(b.q)}</h2>
+        ${b.a.map((a, i) => {
+            const open = game.revealed[i];
+            return `<button data-i="${i}" style="display:flex;width:100%;justify-content:space-between;gap:10px;margin-bottom:6px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;font:inherit;font-weight:800;font-size:17px;border:2px solid ${open ? '#4c3d7a' : '#fbbf24'};background:${open ? 'rgba(255,255,255,.05)' : 'rgba(251,191,36,.12)'};color:${open ? '#8b84a8' : '#fff'}">
+                <span>${i + 1}. ${esc(a[0])}${open ? ' ✓' : ''}</span><span>${a[1]}</span></button>`;
+        }).join('')}
+        <div style="margin-top:10px;font-size:22px;font-weight:900;color:#ef4444;letter-spacing:6px">${'✗'.repeat(game.strikes)}</div>
+        <p style="color:#a5a0c0;font-size:13px;line-height:1.5">Click an answer here to reveal it on the big board. Strikes, steals and the next round are on the main screen.</p>`;
+    d.querySelectorAll('button[data-i]').forEach(btn => { btn.onclick = () => reveal(Number(btn.dataset.i)); });
+}
+
+function showFinal() {
+    const r = game.teams.red, b = game.teams.blue;
+    $('final-title').textContent = r.score === b.score ? 'GAME OVER' : 'WINNER';
+    $('final-who').textContent = r.score === b.score ? "It's a tie!" : (r.score > b.score ? r.name : b.name);
+    $('final-score').textContent = `${r.name} ${r.score}  ·  ${b.name} ${b.score}`;
+    $('final').classList.remove('hidden');
+    sfx.win();
+}
+function closeFinal() { $('final').classList.add('hidden'); }
+function playAgain() { game = null; save(KEYS.game, null); showSetup(); }
+function discardGame() { if (confirm('End the game in progress?')) { game = null; save(KEYS.game, null); renderSetup(); } }
+function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+
+document.addEventListener('keydown', e => {
+    if ($('screen-game').classList.contains('hidden') || !game || e.target.matches('input, textarea')) return;
+    if (e.key >= '1' && e.key <= '8') reveal(Number(e.key) - 1);
+    else if (e.key === 'x' || e.key === 'X') strike();
+    else if (e.key === 'u' || e.key === 'U' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) undo();
+    else if (e.key === 'Enter') nextRound();
+});
+
+/* ======================= survey (host) ======================= */
+let hostKey = '', surveyPoll = null, surveyData = null, reviewState = null, chosenQs = null;
+
+async function openSurvey() {
+    saveSetup();
+    $('screen-setup').classList.add('hidden'); $('screen-game').classList.add('hidden'); $('screen-survey').classList.remove('hidden');
+    $('survey-body').innerHTML = '<div class="panel muted">Connecting to the game server…</div>';
+    try {
+        const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
+        hostKey = info.hostKey || '';
+        surveyOrigin = info.publicUrl || (info.lanUrls && info.lanUrls[0]) || location.origin;
+        if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) surveyOrigin = location.origin;
+    } catch (e) {
+        $('survey-body').innerHTML = `<div class="panel"><h2>The game server isn't running</h2><p>Phones send their answers to the game server. Close this page, double-click <b>Start Game Hub.bat</b> in the game folder, and open The Ward Says from the page it opens.</p><p class="muted">Ready-made and "My own" questions work without it.</p></div>`;
+        return;
+    }
+    if (!hostKey) {
+        $('survey-body').innerHTML = '<div class="panel"><h2>Run the survey from the game computer</h2><p>Open The Ward Says on the computer running Start Game Hub.bat (localhost:8080) to start a survey.</p></div>';
+        return;
+    }
+    await refreshSurvey();
+    clearInterval(surveyPoll);
+    surveyPoll = setInterval(() => { if (surveyData && surveyData.open) refreshSurvey(); }, 2000);
+}
+let surveyOrigin = '';
+
+async function surveyApi(action, extra) {
+    const r = await fetch('/api/survey/host', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: hostKey, action }, extra || {})) });
+    surveyData = await r.json();
+    if (surveyData.error) alert(surveyData.error);
+    renderSurvey();
+}
+async function refreshSurvey() {
+    try {
+        surveyData = await (await fetch('/api/survey/results?key=' + encodeURIComponent(hostKey), { cache: 'no-store' })).json();
+    } catch (e) { return; }
+    renderSurvey();
+}
+
+let surveyShown = '';
+function renderSurvey() {
+    const s = surveyData || {};
+    const mode = !s.id ? 'pick' : s.open ? 'live' : 'review';
+    if (mode === 'live') {
+        if (surveyShown === 'live:' + s.id) {   // only the counter changes while the survey is open
+            $('s-count').textContent = s.count;
+            $('s-perq').innerHTML = s.questions.map((q, i) => `<li>${esc(q.text)} <span class="muted">(${s.answers[i].length})</span></li>`).join('');
+            return;
+        }
+        surveyShown = 'live:' + s.id;
+        const url = surveyOrigin + '/survey.html';
+        $('survey-body').innerHTML = `
+            <div class="setup-grid" style="margin-top:0">
+                <div class="panel" style="text-align:center">
+                    <h2>Scan to answer</h2>
+                    <div class="qr-box"><div id="s-qr"></div></div>
+                    <div style="margin-top:10px; font-weight:800; font-size:1.15rem; word-break:break-all">${esc(url)}</div>
+                    <p class="muted">Phones must be on the same Wi-Fi as this computer.</p>
+                </div>
+                <div class="panel">
+                    <h2>Answers coming in</h2>
+                    <div class="bigcount" id="s-count">${s.count}</div><div class="muted">people have answered</div>
+                    <ol id="s-perq" style="line-height:1.7"></ol>
+                    <div class="row" style="margin-top:12px">
+                        <button class="btn gold big" onclick="closeSurvey()">✓ Close survey &amp; see answers</button>
+                        <button class="btn" onclick="cancelSurvey()">Cancel survey</button>
+                    </div>
+                </div>
+            </div>`;
+        $('s-perq').innerHTML = s.questions.map((q, i) => `<li>${esc(q.text)} <span class="muted">(${s.answers[i].length})</span></li>`).join('');
+        if (typeof QRCode !== 'undefined') new QRCode($('s-qr'), { text: url, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M });
+        else $('s-qr').innerHTML = '<div style="color:#333;padding:20px">QR code needs internet.<br>Type the address below.</div>';
+        return;
+    }
+    surveyShown = mode;
+    if (mode === 'pick') return renderSurveyPicker();
+    renderReview();
+}
+
+function renderSurveyPicker() {
+    if (!chosenQs) chosenQs = { list: WARD_SAYS_SURVEY_IDEAS.concat(WARD_SAYS_BOARDS.map(b => b.q)), on: new Set(WARD_SAYS_SURVEY_IDEAS.slice(0, 2).concat(shuffle(WARD_SAYS_BOARDS).slice(0, 3).map(b => b.q))) };
+    const c = chosenQs;
+    $('survey-body').innerHTML = `
+        <div class="panel">
+            <h2>Pick 3–8 questions to ask</h2>
+            <p class="muted" style="margin-top:0">Everyone answers on their phone (no names). Then the most popular answers become the boards. Questions that start with "Name…" work best.</p>
+            <div class="row" style="flex-wrap:nowrap; margin-bottom:10px">
+                <input type="text" id="s-own" maxlength="140" placeholder="Type your own question, e.g. Name something you'd find at girls' camp">
+                <button class="btn gold" onclick="addOwnQuestion()">Add</button>
+            </div>
+            <div class="boardlist" style="max-height:420px">${c.list.map((q, i) => `<div class="bitem ${c.on.has(q) ? 'on' : ''}" onclick="toggleSurveyQ(${i})"><div class="tick">${c.on.has(q) ? '✓' : ''}</div><div class="q">${esc(q)}</div></div>`).join('')}</div>
+            <div class="row" style="margin-top:14px; justify-content:space-between">
+                <span class="muted"><b id="s-n">${c.on.size}</b> picked</span>
+                <button class="btn gold big" onclick="startSurvey()">📱 Start the survey</button>
+            </div>
+        </div>`;
+    $('s-own').addEventListener('keydown', e => { if (e.key === 'Enter') addOwnQuestion(); });
+}
+function toggleSurveyQ(i) { const q = chosenQs.list[i]; chosenQs.on.has(q) ? chosenQs.on.delete(q) : chosenQs.on.add(q); renderSurveyPicker(); }
+function addOwnQuestion() {
+    const t = $('s-own').value.trim();
+    if (!t) return;
+    if (!chosenQs.list.includes(t)) chosenQs.list.unshift(t);
+    chosenQs.on.add(t);
+    renderSurveyPicker();
+}
+function startSurvey() {
+    const qs = chosenQs.list.filter(q => chosenQs.on.has(q));
+    if (!qs.length) return alert('Pick at least one question.');
+    if (qs.length > 12) return alert('Pick 12 questions or fewer (3–8 works best).');
+    reviewState = null; save(KEYS.review, null);
+    surveyApi('start', { questions: qs });
+}
+function closeSurvey() {
+    if (surveyData && !surveyData.count && !confirm('Nobody has answered yet. Close the survey anyway?')) return;
+    surveyApi('close');
+}
+function cancelSurvey() { if (confirm('Cancel this survey and throw away the answers?')) { reviewState = null; save(KEYS.review, null); surveyApi('clear'); } }
+function newSurvey() { if (confirm('Start over with a new survey? These answers will be thrown away.')) { reviewState = null; save(KEYS.review, null); surveyApi('clear'); } }
+
+/* ----- grouping similar answers ("the book of mormon", "Book of Mormon!", "book of mormen") ----- */
+function canon(s) {
+    let t = String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
+        .replace(/^(the|a|an|my|your|some|to|go to) /, '');
+    return t.split(' ').map(w => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)).join(' ');
+}
+function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+}
+function similar(a, b) {
+    if (a === b) return true;
+    const n = Math.min(a.length, b.length);
+    if (n < 4) return false;
+    return lev(a, b) <= (n >= 9 ? 2 : 1);
+}
+function groupAnswers(list) {
+    const groups = [];
+    list.forEach(raw => {
+        const c = canon(raw);
+        if (!c) return;
+        const g = groups.find(g => similar(g.key, c));
+        if (g) { g.members.push(raw); g.count++; } else groups.push({ key: c, members: [raw], count: 1 });
+    });
+    groups.forEach(g => {
+        // Label: the way most people typed it (ties: the first one typed), without trailing punctuation.
+        const tally = new Map();
+        g.members.forEach(m => { const k = m.trim().replace(/[!?.,]+$/, ''); tally.set(k, (tally.get(k) || 0) + 1); });
+        const best = [...tally.entries()].sort((x, y) => y[1] - x[1])[0][0];
+        g.label = best.charAt(0).toUpperCase() + best.slice(1);
+    });
+    return groups.sort((x, y) => y.count - x.count);
+}
+
+function buildReview() {
+    const saved = load(KEYS.review, null);
+    if (saved && saved.id === surveyData.id && saved.count === surveyData.count) return saved;
+    return {
+        id: surveyData.id, count: surveyData.count,
+        qs: surveyData.questions.map((q, i) => ({ text: q.text, people: surveyData.answers[i].length, groups: groupAnswers(surveyData.answers[i]), use: true })),
+    };
+}
+
+function renderReview() {
+    if (!reviewState || reviewState.id !== surveyData.id || reviewState.count !== surveyData.count) reviewState = buildReview();
+    save(KEYS.review, reviewState);
+    const R = reviewState;
+    $('survey-body').innerHTML = `
+        <div class="panel" style="margin-bottom:14px">
+            <div class="row" style="justify-content:space-between">
+                <div><h2 style="margin:0">${R.count} ${R.count === 1 ? 'person' : 'people'} answered</h2>
+                <div class="muted">Similar answers are already grouped. Tick answers that mean the same thing and press <b>Merge</b>, fix spelling, or ✕ anything silly. The top 8 go on the board.</div></div>
+                <div class="row">
+                    <button class="btn" onclick="surveyApi('reopen')">↺ Reopen for more answers</button>
+                    <button class="btn" onclick="newSurvey()">New survey</button>
+                    <button class="btn gold big" onclick="useSurveyBoards()">✓ Use these boards</button>
+                </div>
+            </div>
+        </div>
+        ${R.qs.map((q, qi) => `
+        <div class="panel" style="margin-bottom:12px; ${q.use ? '' : 'opacity:.5'}">
+            <div class="row" style="justify-content:space-between; margin-bottom:8px">
+                <div><b style="font-size:1.1rem">${esc(q.text)}</b> <span class="muted">· ${q.people} answered</span></div>
+                <div class="row">
+                    <button class="btn" onclick="mergeChecked(${qi})">⇢ Merge ticked</button>
+                    <button class="chip ${q.use ? 'on' : ''}" onclick="toggleUse(${qi})">${q.use ? '✓ Use this board' : 'Not used'}</button>
+                </div>
+            </div>
+            ${q.groups.length ? q.groups.map((g, gi) => `
+                <div class="group ${gi < 8 ? 'top' : ''}">
+                    <input type="checkbox" id="m-${qi}-${gi}" style="width:18px;height:18px">
+                    <span class="rank">${gi < 8 ? gi + 1 : ''}</span>
+                    <input type="text" value="${esc(g.label)}" onchange="renameGroup(${qi},${gi},this.value)" title="${esc(g.members.join(' · '))}">
+                    <span class="cnt">${g.count} · ${pct(g.count, q.people)}</span>
+                    <button class="x" onclick="dropGroup(${qi},${gi})" title="Remove">✕</button>
+                </div>`).join('') : '<div class="muted">No answers to this one.</div>'}
+        </div>`).join('')}`;
+}
+const pct = (n, total) => Math.max(1, Math.round(n / Math.max(1, total) * 100));
+function renameGroup(qi, gi, v) { reviewState.qs[qi].groups[gi].label = v.trim() || reviewState.qs[qi].groups[gi].label; save(KEYS.review, reviewState); }
+function dropGroup(qi, gi) { reviewState.qs[qi].groups.splice(gi, 1); save(KEYS.review, reviewState); renderReview(); }
+function toggleUse(qi) { reviewState.qs[qi].use = !reviewState.qs[qi].use; save(KEYS.review, reviewState); renderReview(); }
+function mergeChecked(qi) {
+    const q = reviewState.qs[qi];
+    const picked = q.groups.map((g, gi) => ($('m-' + qi + '-' + gi) || {}).checked ? gi : -1).filter(i => i >= 0);
+    if (picked.length < 2) return alert('Tick two or more answers that mean the same thing first.');
+    const keep = q.groups[picked[0]];
+    picked.slice(1).forEach(i => { keep.count += q.groups[i].count; keep.members.push(...q.groups[i].members); });
+    q.groups = q.groups.filter((_, i) => !picked.slice(1).includes(i)).sort((x, y) => y.count - x.count);
+    save(KEYS.review, reviewState);
+    renderReview();
+}
+function useSurveyBoards() {
+    const boards = [], skipped = [];
+    reviewState.qs.forEach(q => {
+        if (!q.use) return;
+        if (q.groups.length < 2) { skipped.push(q.text); return; }
+        boards.push({ q: q.text, people: q.people, a: q.groups.slice(0, 8).map(g => [g.label, pct(g.count, q.people)]) });
+    });
+    if (!boards.length) return alert('None of the questions have at least 2 different answers yet. Reopen the survey for more answers.');
+    if (skipped.length) alert('Skipped (needs at least 2 different answers): ' + skipped.join('; '));
+    surveyBoards = boards;
+    save(KEYS.survey, surveyBoards);
+    setup.picked = setup.picked.filter(k => k[0] !== 's').concat(boards.map((_, i) => 's:' + i));
+    setup.tab = 'survey';
+    save(KEYS.setup, setup);
+    showSetup();
+}
+
+/* ======================= start ======================= */
+if (game && game.phase !== 'over' && new URLSearchParams(location.search).get('resume') !== '0') showGame();
+else showSetup();
+</script>
+</body>
+</html>

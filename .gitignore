@@ -1,0 +1,8 @@
+# Live game saves (made while playing; never commit)
+.game-state.json
+.survey-state.json
+.who-state.json
+.standoff-state.json
+.sketch-state.json
+.rooms/
+node_modules/

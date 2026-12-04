@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scripture Jeopardy - Youth Game Hub</title>
+    <!-- Libraries are kept in vendor/ so the game works without internet -->
+    <script src="vendor/tailwind.js"></script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <script src="vendor/qrcode.min.js"></script>
+    
+    <!-- Leveled question library (Primary / Youth / Adult) -->
+    <script src="trivia-questions.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        church: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#035485',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            gold: '#f59e0b',
+                            accent: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap; src: url(vendor/fonts/plus-jakarta-sans-400.woff2) format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-display: swap; src: url(vendor/fonts/plus-jakarta-sans-600.woff2) format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url(vendor/fonts/plus-jakarta-sans-700.woff2) format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap; src: url(vendor/fonts/plus-jakarta-sans-800.woff2) format('woff2'); }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .tile-card {
+            aspect-ratio: 4/3;
+            perspective: 1000px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tile-card:hover:not(.disabled) {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 24px -8px rgba(2, 132, 199, 0.5);
+        }
+
+        /* Audio Waveform Equalizer Bar Animation */
+        .eq-bar {
+            animation: bounce 0.8s ease-in-out infinite alternate;
+        }
+        .eq-bar:nth-child(1) { animation-delay: 0.1s; }
+        .eq-bar:nth-child(2) { animation-delay: 0.3s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.2s; }
+        .eq-bar:nth-child(4) { animation-delay: 0.4s; }
+        .eq-bar:nth-child(5) { animation-delay: 0.15s; }
+
+        @keyframes bounce {
+            0% { height: 15%; }
+            100% { height: 95%; }
+        }
+
+        .pulse-gold {
+            box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+            animation: pulse-gold-anim 2s infinite;
+        }
+
+        @keyframes pulse-gold-anim {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        .dropzone-active {
+            border-color: #f59e0b !important;
+            background-color: rgba(245, 158, 11, 0.1) !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between">
+
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="text-slate-400 hover:text-white transition flex items-center gap-1 text-xs font-bold bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700" title="Back to the Game Hub">
+                    <i class="fa-solid fa-house text-sky-400"></i> Hub
+                </a>
+                <button onclick="showLobbyScreen()" class="text-slate-400 hover:text-white transition flex items-center gap-1 text-xs font-bold bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700" title="Return to Lobby / QR Screen">
+                    <i class="fa-solid fa-qrcode text-amber-400"></i> Lobby
+                </button>
+                <div class="h-5 w-px bg-slate-700"></div>
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-church-600 rounded-lg text-white">
+                        <i class="fa-solid fa-cross text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg text-white leading-none">Scripture Jeopardy</h1>
+                        <span class="text-xs text-church-500 font-medium">LDS Youth Activity Game</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Switcher & Room Info -->
+            <div class="flex items-center gap-3">
+                <button onclick="openBankEditorModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-lg transition flex items-center gap-1.5 shadow-md">
+                    <i class="fa-solid fa-database"></i> Question Bank
+                </button>
+
+                <div id="room-badge" class="bg-slate-800 border border-slate-700 px-3 py-1 rounded-full text-xs font-semibold text-slate-300 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>ROOM: <strong id="room-code-display" class="text-amber-400">YOUTH1</strong></span>
+                </div>
+
+                <div class="bg-slate-800 p-1 rounded-xl flex border border-slate-700 text-xs font-bold">
+                    <button id="btn-mode-host" onclick="switchView('host')" class="px-3 py-1.5 rounded-lg text-slate-400 transition hover:text-white">
+                        <i class="fa-solid fa-tv mr-1"></i> Host View
+                    </button>
+                    <button id="btn-mode-player" onclick="switchView('player')" class="px-3 py-1.5 rounded-lg text-slate-400 transition hover:text-white">
+                        <i class="fa-solid fa-mobile-screen mr-1"></i> Player Phone
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 1. START-UP / LOBBY WAIT SCREEN WITH QR CODE -->
+    <section id="view-lobby" class="flex-grow flex items-center justify-center p-4">
+        <div class="max-w-5xl w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl space-y-6 text-center relative overflow-hidden">
+            <div class="absolute -top-12 -right-12 w-40 h-40 bg-church-600/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="space-y-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 bg-church-600/20 text-church-400 rounded-full text-xs font-bold border border-church-500/30">
+                    <i class="fa-solid fa-tower-broadcast"></i> Live Activity Lobby
+                </span>
+                <h2 class="text-3xl md:text-4xl font-black text-white">Join Scripture Jeopardy</h2>
+                <p class="text-slate-400 text-sm max-w-md mx-auto">Scan the QR code with your phone camera or switch to <strong class="text-amber-400">Player Phone</strong> mode above to join!</p>
+            </div>
+
+            <!-- GAME SETUP: pick a level and the categories for the board -->
+            <div id="game-setup" class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-5 text-left">
+                <div>
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3"><i class="fa-solid fa-signal text-amber-400 mr-1"></i> 1. Pick a level</h3>
+                    <div id="setup-levels" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                </div>
+                <div>
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider"><i class="fa-solid fa-table-columns text-amber-400 mr-1"></i> 2. Pick categories <span id="setup-count" class="normal-case tracking-normal font-semibold text-slate-500 ml-1"></span></h3>
+                        <div class="flex gap-2">
+                            <button onclick="randomSetupCategories()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg border border-slate-700"><i class="fa-solid fa-shuffle text-amber-400 mr-1"></i> Random 5</button>
+                            <button onclick="clearSetupCategories()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-bold rounded-lg border border-slate-700">Clear</button>
+                        </div>
+                    </div>
+                    <div id="setup-categories" class="space-y-3"></div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3"><i class="fa-solid fa-gavel text-amber-400 mr-1"></i> 3. Game rules</h3>
+                    <div id="setup-rules" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-slate-950 p-6 rounded-2xl border border-slate-800">
+                <!-- QR Code Container -->
+                <div class="flex flex-col items-center justify-center space-y-3">
+                    <div id="lobby-qrcode" class="p-4 bg-white rounded-2xl shadow-xl flex items-center justify-center min-w-[180px] min-h-[180px]"></div>
+                    <span class="text-xs font-mono text-slate-400">Room Code: <strong class="text-amber-400 text-sm">YOUTH1</strong></span>
+                </div>
+
+                <!-- Joined Players List Box -->
+                <div class="space-y-3 text-left">
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-users text-church-500"></i> Connected Players (<span id="lobby-count">0</span>)
+                        </h3>
+                    </div>
+
+                    <div id="lobby-player-list" class="max-h-48 overflow-y-auto space-y-2 pr-1 min-h-[120px]">
+                        <div class="text-xs text-slate-500 italic text-center py-8">Waiting for youth to scan QR code or join...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button onclick="startGameFromLobby()" class="px-8 py-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-2xl text-base transition shadow-xl shadow-amber-500/20 flex items-center gap-2 pulse-gold">
+                    <i class="fa-solid fa-play"></i> Start Trivia Game
+                </button>
+                <button onclick="openBankEditorModal()" class="px-5 py-4 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-2xl text-xs transition border border-slate-700 flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open text-amber-400 text-sm"></i> Manage Question Bank
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN GAME CONTAINER (Hidden during initial lobby view) -->
+    <main id="view-game" class="hidden flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
+
+        <section id="view-host" class="space-y-6">
+            <!-- Host Controls / Room Setup Bar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-4 shadow-xl">
+                <div class="flex items-center gap-4">
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Game Status</span>
+                        <span id="host-status-text" class="text-sm font-semibold text-emerald-400"><i class="fa-solid fa-circle-check"></i> Live Board Active</span>
+                    </div>
+                    <div class="h-8 w-px bg-slate-800"></div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Connected Youth</span>
+                        <span id="host-player-count" class="text-sm font-bold text-amber-400">0 Joined</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="openBankEditorModal()" class="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl transition flex items-center gap-1 shadow">
+                        <i class="fa-solid fa-pen-to-square"></i> Question Bank / Editor
+                    </button>
+                    <button onclick="resetGameScores()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl border border-slate-700 transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Reset Board
+                    </button>
+                    <button onclick="openKeyModal()" class="px-3 py-2 bg-church-700 hover:bg-church-600 text-white text-xs font-bold rounded-xl transition">
+                        <i class="fa-solid fa-key mr-1"></i> Answer Key
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Jeopardy Trivia Board -->
+            <div id="trivia-board" class="board-grid">
+                <!-- Javascript dynamic fill 5 Category Headers & Question Tiles -->
+            </div>
+
+            <!-- Host Live Leaderboard Footer -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-amber-400"></i> Live Player Leaderboard
+                    </h2>
+                    <span class="text-xs text-slate-400">Scores sync automatically from mobile devices</span>
+                </div>
+                <div id="host-leaderboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                    <div class="text-xs text-slate-500 italic col-span-full py-2 text-center">No players connected yet. Have youth join via QR Code or Player view!</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PLAYER MOBILE VIEW SCREEN -->
+        <section id="view-player" class="hidden max-w-md mx-auto space-y-5">
+            <!-- Join Game Form -->
+            <div id="player-join-card" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-center space-y-4">
+                <div class="w-16 h-16 bg-church-600/20 text-church-500 rounded-2xl flex items-center justify-center mx-auto text-2xl font-black">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white">Join Scripture Jeopardy</h2>
+                    <p class="text-xs text-slate-400 mt-1">Enter your name or team name to participate live!</p>
+                </div>
+
+                <div class="space-y-3 text-left">
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 mb-1 block">Your Name / Team Name</label>
+                        <input type="text" id="input-player-name" placeholder="e.g. Priests / Young Women 1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-church-500 text-sm">
+                    </div>
+                </div>
+
+                <button onclick="joinGameAsPlayer()" class="w-full bg-church-600 hover:bg-church-500 text-white font-bold py-3.5 rounded-xl text-sm transition shadow-lg shadow-church-600/30">
+                    Enter Trivia Room <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- Player Active Gameplay Card (Shows when joined) -->
+            <div id="player-game-card" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
+                <!-- Player Header Status -->
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-amber-500/20 text-amber-400 rounded-xl flex items-center justify-center font-bold text-base">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <div>
+                            <span id="player-card-name" class="font-extrabold text-white text-base block">Player Name</span>
+                            <span class="text-xs text-emerald-400 font-semibold"><i class="fa-solid fa-signal text-[10px]"></i> Live Connected</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Your Score</span>
+                        <span id="player-card-score" class="text-xl font-black text-amber-400">0 pts</span>
+                    </div>
+                </div>
+
+                <!-- Live Question Prompt for Player -->
+                <div id="player-active-clue-area" class="text-center py-6 space-y-4">
+                    <div class="inline-block p-3 bg-slate-800 rounded-full text-slate-400 text-xl">
+                        <i class="fa-solid fa-hourglass-half animate-spin"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-200">Waiting for Host...</h3>
+                    <p class="text-xs text-slate-400 max-w-xs mx-auto">Look up at the main TV / Host board. Answers will unlock when a clue is selected!</p>
+                </div>
+
+                <!-- Answer Submission Input Form -->
+                <div id="player-input-area" class="hidden space-y-3 pt-2">
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                        <span id="player-clue-category" class="text-[10px] font-extrabold text-church-500 uppercase tracking-widest block mb-1">Category</span>
+                        <p id="player-clue-text" class="text-sm font-semibold text-slate-200">Clue description goes here...</p>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 mb-1 block">Your Answer:</label>
+                        <input type="text" id="input-player-answer" placeholder="Type your answer here..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 text-sm font-semibold">
+                    </div>
+
+                    <button id="btn-submit-answer" onclick="submitPlayerAnswer()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3.5 rounded-xl text-sm transition shadow-lg shadow-amber-500/20">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> Submit Answer
+                    </button>
+                    
+                    <div id="player-submitted-confirm" class="hidden text-center p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Answer Submitted! Waiting for host reveal.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Host Clue Active Modal Overlay -->
+    <div id="modal-clue" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl space-y-6 relative border-t-4 border-t-church-500 max-h-[96vh] overflow-y-auto">
+            <button onclick="closeClueModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <div>
+                    <span id="modal-cat-title" class="text-xs font-extrabold text-church-500 uppercase tracking-widest block">CATEGORY</span>
+                    <h2 id="modal-points-title" class="text-2xl font-black text-amber-400">200 POINTS</h2>
+                </div>
+                <div id="modal-timer-badge" class="px-4 py-2 bg-slate-800 rounded-2xl border border-slate-700 text-slate-300 font-extrabold text-sm">
+                    <i class="fa-solid fa-stopwatch text-amber-400 mr-1"></i> <span id="timer-sec">20</span>s
+                </div>
+            </div>
+
+            <div class="text-center py-4 space-y-4">
+                <p id="modal-clue-text" class="text-xl md:text-2xl font-bold text-white leading-relaxed">
+                    "Clue text goes here"
+                </p>
+
+                <!-- Audio Snippet Audio Player (Custom Offset Logic) -->
+                <div id="audio-snippet-player" class="hidden bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-4 max-w-lg mx-auto">
+                    <div class="flex items-center justify-between">
+                        <div class="text-left">
+                            <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider block"><i class="fa-solid fa-music mr-1"></i> Song Snippet Clue</span>
+                            <span id="audio-offset-info" class="text-xs text-slate-400">Plays snippet audio offset</span>
+                        </div>
+                        <div id="eq-visualizer" class="flex items-end gap-1 h-6 hidden">
+                            <div class="w-1.5 bg-amber-400 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-amber-400 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-amber-400 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-amber-400 rounded-full eq-bar"></div>
+                            <div class="w-1.5 bg-amber-400 rounded-full eq-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-4">
+                        <button id="btn-play-audio" onclick="playCurrentAudioClip()" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-sm transition flex items-center gap-2 shadow-lg shadow-amber-500/20">
+                            <i class="fa-solid fa-play"></i> Play Tune Clip
+                        </button>
+                        <button onclick="stopAudioClip()" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">
+                            <i class="fa-solid fa-stop"></i> Stop
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Image Clue Display -->
+                <div id="image-clue-container" class="hidden">
+                    <img id="modal-clue-image" src="" alt="Church Landmark Clue" class="max-h-64 rounded-2xl mx-auto border-2 border-slate-700 shadow-lg object-cover">
+                </div>
+            </div>
+
+            <!-- Answer Reveal Block -->
+            <div id="answer-reveal-box" class="hidden bg-slate-950 p-4 rounded-2xl border border-emerald-500/30 text-center space-y-1">
+                <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block">Correct Answer</span>
+                <p id="modal-answer-text" class="text-lg font-black text-white">Answer here</p>
+            </div>
+
+            <div class="border-t border-slate-800 pt-4 space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <i class="fa-solid fa-paper-plane text-church-500 mr-1"></i> Player Mobile Answers (<span id="submissions-count">0</span>)
+                    </h3>
+                    <button id="btn-reveal-answer" onclick="revealAnswer()" class="text-xs font-bold text-amber-400 hover:text-amber-300 underline">
+                        Reveal Correct Answer
+                    </button>
+                </div>
+                
+                <div id="modal-submissions-list" class="max-h-36 overflow-y-auto space-y-2 pr-1">
+                    <div class="text-xs text-slate-500 italic text-center py-2">Waiting for players to submit answers on their phones...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUESTION BANK / EDITOR MANAGEMENT PANEL MODAL -->
+    <div id="modal-bank-editor" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-5xl w-full p-6 md:p-8 shadow-2xl space-y-6 relative max-h-[90vh] flex flex-col border-t-4 border-t-amber-500">
+            
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-amber-500/10 text-amber-400 rounded-xl border border-amber-500/20">
+                        <i class="fa-solid fa-database text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white">Question Bank & Editor</h2>
+                        <p class="text-xs text-slate-400">View, edit, create, or export/import trivia question packages</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openMediaModal()" class="px-3 py-2 bg-sky-700 hover:bg-sky-600 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-photo-film"></i> Pictures &amp; Songs
+                    </button>
+                    <button onclick="exportQuestionsJSON()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-download"></i> Export JSON
+                    </button>
+                    <label class="px-3 py-2 bg-church-700 hover:bg-church-600 text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-upload"></i> Import JSON
+                        <input type="file" id="import-json-file" accept=".json" onchange="importQuestionsJSON(event)" class="hidden">
+                    </label>
+                    <button onclick="closeBankEditorModal()" class="text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition ml-2">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Editor Navigation Bar / Search Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                <div class="flex items-center gap-2 flex-grow max-w-md">
+                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs ml-2"></i>
+                    <input type="text" id="bank-search-input" oninput="renderBankQuestionList()" placeholder="Search clues or answers..." class="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-full">
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <select id="bank-cat-filter" onchange="renderBankQuestionList()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none font-semibold">
+                        <option value="ALL">All Categories</option>
+                    </select>
+                    <button onclick="openQuestionFormModal()" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-xl transition flex items-center gap-1 shadow">
+                        <i class="fa-solid fa-plus"></i> Add New Question
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question Bank List Grid -->
+            <div id="bank-question-list" class="overflow-y-auto space-y-3 flex-grow pr-2 min-h-[300px]">
+                <!-- Filled dynamically by JavaScript -->
+            </div>
+
+            <!-- Footer summary -->
+            <div class="border-t border-slate-800 pt-3 flex justify-between items-center text-xs text-slate-400">
+                <span>Total Questions in Bank: <strong id="bank-total-count" class="text-amber-400">0</strong></span>
+                <button onclick="restoreDefaultTriviaDataset()" class="text-slate-500 hover:text-amber-400 transition underline">Restore Default Questions</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PICTURES & SONGS (MEDIA LIBRARY) MODAL -->
+    <div id="modal-media" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-4xl w-full p-6 md:p-8 shadow-2xl space-y-5 relative max-h-[90vh] flex flex-col border-t-4 border-t-sky-500">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-sky-500/10 text-sky-400 rounded-xl border border-sky-500/20">
+                        <i class="fa-solid fa-photo-film text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white">Pictures &amp; Songs</h2>
+                        <p class="text-xs text-slate-400">Files dropped here are saved in the game's <strong class="text-slate-200">images</strong> and <strong class="text-slate-200">music</strong> folders</p>
+                    </div>
+                </div>
+                <button onclick="closeMediaModal()" class="text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div id="media-offline-note" class="hidden bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold rounded-xl p-3">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> To save files into the folders, start the game with <strong>Start Game Hub.bat</strong> and open it from there. Right now dropped files can only be kept inside the question bank.
+            </div>
+
+            <div id="media-general-drop" class="media-drop border-2 border-dashed border-slate-700 hover:border-sky-500/70 rounded-2xl p-5 text-center cursor-pointer transition">
+                <i class="fa-solid fa-cloud-arrow-up text-sky-400 text-2xl mb-1"></i>
+                <p class="text-sm font-bold text-slate-200">Drop songs or pictures here to add them to the folders</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Songs (MP3, M4A, WAV, OGG) go in <span class="font-mono">music/</span> · Pictures (JPG, PNG, WEBP, GIF) go in <span class="font-mono">images/</span> · or click to browse</p>
+                <div id="media-general-status" class="text-xs font-semibold mt-2 min-h-[1.2em]"></div>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-1 space-y-5">
+                <div>
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-table-cells text-amber-400 mr-1"></i> Cards on the board</h3>
+                    <p class="text-[11px] text-slate-500 mb-2">Drop a file on a card to give it that picture or song (it replaces the old one).</p>
+                    <div id="media-card-list" class="space-y-2"></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-music text-amber-400 mr-1"></i> music folder</h3>
+                        <div id="media-folder-music" class="text-xs text-slate-300 space-y-1 font-mono"></div>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-image text-sky-400 mr-1"></i> images folder</h3>
+                        <div id="media-folder-images" class="text-xs text-slate-300 space-y-1 font-mono"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD / EDIT SINGLE QUESTION FORM MODAL -->
+    <div id="modal-question-form" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 relative border-t-4 border-t-amber-500 my-auto">
+            <button onclick="closeQuestionFormModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="space-y-1 border-b border-slate-800 pb-3">
+                <h3 id="form-modal-title" class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-pen text-amber-400"></i> Edit Question
+                </h3>
+                <p class="text-xs text-slate-400">Configure clue details, answers, audio offsets, and drag-and-drop media</p>
+            </div>
+
+            <form onsubmit="handleSaveQuestionForm(event)" class="space-y-3">
+                <input type="hidden" id="form-q-cat-idx">
+                <input type="hidden" id="form-q-row-idx">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">Category</label>
+                        <select id="form-cat-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold">
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">Point Value</label>
+                        <select id="form-points-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-amber-400 focus:outline-none focus:border-amber-500 font-extrabold">
+                            <option value="100">100 Points</option>
+                            <option value="200">200 Points</option>
+                            <option value="300">300 Points</option>
+                            <option value="400">400 Points</option>
+                            <option value="500">500 Points</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-300 mb-1 block">Question Type</label>
+                        <select id="form-type-select" onchange="toggleFormTypeFields()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500 font-semibold">
+                            <option value="text">Text Clue</option>
+                            <option value="audio">Audio Snippet</option>
+                            <option value="image">Image Landmark</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-slate-300 mb-1 block">Clue / Question Prompt</label>
+                    <textarea id="form-clue-input" required rows="2" placeholder="Enter clue description..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-slate-300 mb-1 block">Correct Answer</label>
+                    <input type="text" id="form-answer-input" required placeholder="e.g. 1 Nephi 3:7" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold">
+                    <p class="text-[10px] text-slate-500 mt-1">Keep it short so phones can check it. Put " / " between answers that should all count, e.g. <span class="font-mono">5 / five</span>.</p>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-slate-300 mb-1 block">Source (optional)</label>
+                    <input type="text" id="form-ref-input" placeholder="e.g. Alma 32:21 or Church History" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <!-- Type Specific Fields: Audio (Drag & Drop + Live Scrubber) -->
+                <div id="form-field-audio" class="hidden bg-slate-950 p-3.5 rounded-2xl border border-slate-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider"><i class="fa-solid fa-music mr-1"></i> Song Clip & Non-Chorus Offset</span>
+                        <button type="button" id="btn-clear-audio" onclick="clearFormAudio()" class="hidden text-[10px] text-rose-400 hover:text-rose-300 font-bold underline">
+                            Remove Audio
+                        </button>
+                    </div>
+
+                    <!-- Audio Drag & Drop Zone -->
+                    <div id="audio-dropzone" onclick="document.getElementById('form-audio-file').click()" class="border-2 border-dashed border-slate-700 hover:border-amber-500/70 rounded-xl p-3 text-center cursor-pointer transition bg-slate-900/60">
+                        <input type="file" id="form-audio-file" accept="audio/*" class="hidden" onchange="handleAudioFileSelect(event)">
+                        <i class="fa-solid fa-file-audio text-amber-400 text-lg mb-1"></i>
+                        <p id="audio-dropzone-label" class="text-xs font-semibold text-slate-300">Drag & drop an MP3 / WAV / M4A file here, or <span class="text-amber-400 underline">browse</span></p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Or paste an MP3 URL below (leave empty for piano synth)</p>
+                    </div>
+
+                    <!-- Interactive Audio Scrubber & Previewer (Shows when audio is loaded) -->
+                    <div id="audio-editor-preview-box" class="hidden bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                            <span id="editor-audio-current">0:00</span>
+                            <span class="text-amber-400 font-sans font-bold">Scrub to find verse, then set start</span>
+                            <span id="editor-audio-total">0:00</span>
+                        </div>
+                        <input type="range" id="editor-audio-scrubber" min="0" max="100" step="0.1" value="0" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="toggleEditorAudioPlay()" id="btn-editor-play-pause" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold rounded-lg border border-slate-700">
+                                    <i class="fa-solid fa-play"></i> Play Full
+                                </button>
+                                <button type="button" onclick="setStartFromScrubber()" class="px-2.5 py-1 bg-church-700 hover:bg-church-600 text-white text-[11px] font-bold rounded-lg">
+                                    <i class="fa-solid fa-crosshairs mr-1"></i> Set Start Here
+                                </button>
+                            </div>
+                            <button type="button" onclick="previewTrimmedSnippet()" class="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black rounded-lg">
+                                <i class="fa-solid fa-ear-listen mr-1"></i> Preview Clip
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-0.5">Start Time Offset (sec)</label>
+                            <input type="number" id="form-audio-start" value="10" min="0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-400 font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-0.5">Duration (sec)</label>
+                            <input type="number" id="form-audio-duration" value="8" min="2" max="60" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-amber-400 font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 block mb-0.5">Audio Data / URL (.mp3)</label>
+                        <input type="text" id="form-audio-src" oninput="onAudioUrlTyped()" placeholder="Auto-filled on file drop, or paste https://... link" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 truncate">
+                    </div>
+                </div>
+
+                <!-- Type Specific Fields: Image (Drag & Drop + Live Preview) -->
+                <div id="form-field-image" class="hidden bg-slate-950 p-3.5 rounded-2xl border border-slate-800 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold text-church-500 uppercase tracking-wider"><i class="fa-solid fa-image mr-1"></i> Visual Clue Image Asset</span>
+                        <button type="button" id="btn-clear-image" onclick="clearFormImage()" class="hidden text-[10px] text-rose-400 hover:text-rose-300 font-bold underline">
+                            Clear Image
+                        </button>
+                    </div>
+
+                    <!-- Image Drag & Drop Zone -->
+                    <div id="image-dropzone" onclick="document.getElementById('form-image-file').click()" class="border-2 border-dashed border-slate-700 hover:border-amber-500/70 rounded-xl p-4 text-center cursor-pointer transition bg-slate-900/60">
+                        <input type="file" id="form-image-file" accept="image/*" class="hidden" onchange="handleImageFileSelect(event)">
+                        <div id="image-drop-placeholder">
+                            <i class="fa-solid fa-cloud-arrow-up text-church-500 text-2xl mb-1"></i>
+                            <p class="text-xs font-semibold text-slate-300">Drag & drop a picture here, or <span class="text-amber-400 underline">click to browse</span></p>
+                            <p class="text-[10px] text-slate-500 mt-0.5">Auto-optimizes & embeds directly into your question bank</p>
+                        </div>
+                        <div id="image-preview-wrapper" class="hidden space-y-2">
+                            <img id="form-image-preview" src="" alt="Preview" class="max-h-36 mx-auto rounded-xl border border-slate-700 object-contain">
+                            <p class="text-[10px] text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> Image attached! Drop another file to replace.</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] text-slate-400 block mb-0.5">Or Paste Image URL</label>
+                        <input type="text" id="form-image-url" oninput="updateImagePreviewFromUrl()" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 truncate">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button type="button" onclick="closeQuestionFormModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-xl transition shadow-lg shadow-amber-500/20">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> Save Question
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Master Answer Key Modal -->
+    <div id="modal-key" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-church-500"></i> Master Answer Key
+                </h3>
+                <button onclick="closeKeyModal()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="key-content-area" class="overflow-y-auto space-y-4 flex-grow pr-2 text-xs">
+                <!-- Javascript fills key details -->
+            </div>
+        </div>
+    </div>
+
+    <footer class="border-t border-slate-800 bg-slate-950 px-4 py-3 text-center text-xs text-slate-500">
+        <p>Church Youth Activity Games • Real-time Sync & Audio Snippet Engine</p>
+    </footer>
+
+    <script>
+        /* ===================================================================
+         * 1. CATEGORIES & DEFAULT TRIVIA QUESTION DATASET
+         * =================================================================== */
+        const DEFAULT_TRIVIA_DATA = [
+            {
+                category: "Youth Music",
+                icon: "fa-music",
+                questions: [
+                    {
+                        points: 100,
+                        type: "audio",
+                        clue: "Listen to this verse tune (non-chorus snippet) and name the Youth / Primary song:",
+                        songTitle: "I Am a Child of God",
+                        audioSrc: "music/i-am-a-child-of-god.mp3",
+                        startTime: 12,
+                        duration: 8,
+                        answer: "I Am a Child of God",
+                        synthNotes: [261, 293, 329, 349, 392, 440]
+                    },
+                    {
+                        points: 200,
+                        type: "audio",
+                        clue: "Name this hymn from its verse tune snippet:",
+                        songTitle: "High on the Mountain Top",
+                        audioSrc: "music/high-on-the-mountain-top.mp3",
+                        startTime: 8,
+                        duration: 8,
+                        answer: "High on the Mountain Top (#5)",
+                        synthNotes: [392, 392, 440, 392, 523, 493]
+                    },
+                    {
+                        points: 300,
+                        type: "audio",
+                        clue: "Listen to the verse melody offset and name this song:",
+                        songTitle: "Love One Another",
+                        audioSrc: "music/love-one-another.mp3",
+                        startTime: 10,
+                        duration: 8,
+                        answer: "Love One Another",
+                        synthNotes: [329, 349, 392, 329, 261, 293]
+                    },
+                    {
+                        points: 400,
+                        type: "audio",
+                        clue: "Identify this pioneer hymn verse tune:",
+                        songTitle: "Come, Come, Ye Saints",
+                        audioSrc: "music/come-come-ye-saints.mp3",
+                        startTime: 14,
+                        duration: 10,
+                        answer: "Come, Come, Ye Saints (#30)",
+                        synthNotes: [261, 329, 392, 392, 440, 392]
+                    },
+                    {
+                        points: 500,
+                        type: "audio",
+                        clue: "Name this Youth Theme song from its intro/verse snippet:",
+                        songTitle: "Walk With Me",
+                        audioSrc: "music/walk-with-me.mp3",
+                        startTime: 15,
+                        duration: 10,
+                        answer: "Walk With Me / Youth Theme",
+                        synthNotes: [440, 392, 349, 329, 293, 261]
+                    }
+                ]
+            },
+            {
+                category: "Scripture Mastery",
+                icon: "fa-book-bible",
+                questions: [
+                    { points: 100, type: "text", clue: "\"I will go and do the things which the Lord hath commanded.\"", answer: "1 Nephi 3:7" },
+                    { points: 200, type: "text", clue: "\"Trust in the Lord with all thine heart; and lean not unto thine own understanding.\"", answer: "Proverbs 3:5-6" },
+                    { points: 300, type: "text", clue: "\"If any of you lack wisdom, let him ask of God...\"", answer: "James 1:5" },
+                    { points: 400, type: "text", clue: "\"When ye are in the service of your fellow beings ye are only in the service of your God.\"", answer: "Mosiah 2:17" },
+                    { points: 500, type: "text", clue: "In which passage does Moroni invite us to \"ask God, the Eternal Father, in the name of Christ...\"?", answer: "Moroni 10:4-5" }
+                ]
+            },
+            {
+                category: "Church History",
+                icon: "fa-landmark",
+                questions: [
+                    { points: 100, type: "text", clue: "In which year and state was the Church officially organized?", answer: "1830 in Fayette, New York" },
+                    { points: 200, type: "text", clue: "What was the name of the first temple built in this dispensation?", answer: "Kirtland Temple" },
+                    { points: 300, type: "text", clue: "Which prophet led the Latter-day Saint pioneers across the plains to the Salt Lake Valley?", answer: "Brigham Young" },
+                    { points: 400, type: "text", clue: "Where did Joseph Smith receive the First Vision in 1820?", answer: "The Sacred Grove (Palmyra, NY)" },
+                    { points: 500, type: "text", clue: "What publication contained Joseph Smith's account of the 13 basic beliefs of the Church?", answer: "Wentworth Letter (Articles of Faith)" }
+                ]
+            },
+            {
+                category: "Modern Church",
+                icon: "fa-users-line",
+                questions: [
+                    { points: 100, type: "text", clue: "Who is the current President and Prophet of The Church of Jesus Christ of Latter-day Saints?", answer: "President Dallin H. Oaks" },
+                    { points: 200, type: "text", clue: "What semi-annual event occurs in April and October where church leaders speak to the world?", answer: "General Conference" },
+                    { points: 300, type: "text", clue: "How many apostles make up the Quorum of the Twelve Apostles?", answer: "12" },
+                    { points: 400, type: "text", clue: "What is the acronym for the week-long Church youth conferences held worldwide?", answer: "FSY (For the Strength of Youth)" },
+                    { points: 500, type: "text", clue: "At what age are young men and young women eligible to serve full-time proselyting missions?", answer: "Young Men: 18 / Young Women: 19" }
+                ]
+            },
+            {
+                category: "Church Images",
+                icon: "fa-image",
+                questions: [
+                    { points: 100, type: "image", clue: "Identify this historical temple rebuilt in Illinois:", imageSrc: "images/nauvoo-temple.jpg", fallbackSrc: "https://placehold.co/600x400/0369a1/ffffff?text=Nauvoo+Temple+Landmark", answer: "Nauvoo Temple" },
+                    { points: 200, type: "image", clue: "Name this iconic gold figure that tops many temple spires:", imageSrc: "images/angel-moroni.jpg", fallbackSrc: "https://placehold.co/600x400/f59e0b/0f172a?text=Angel+Moroni+Statue", answer: "Angel Moroni" },
+                    { points: 300, type: "image", clue: "A 14-year-old farm boy came to these woods with a question in the spring of 1820. Name this place:", imageSrc: "images/sacred-grove.jpg", fallbackSrc: "https://placehold.co/600x400/14532d/ffffff?text=Sacred+Grove", answer: "Sacred Grove" },
+                    { points: 400, type: "image", clue: "Name this pioneer landmark located on Temple Square:", imageSrc: "images/salt-lake-tabernacle.jpg", fallbackSrc: "https://placehold.co/600x400/075985/ffffff?text=Salt+Lake+Tabernacle", answer: "Salt Lake Tabernacle" },
+                    { points: 500, type: "image", clue: "Name this historic site where the Book of Mormon was printed:", imageSrc: "images/grandin-print-shop.jpg", fallbackSrc: "https://placehold.co/600x400/334155/f8fafc?text=Grandin+Print+Shop+Palmyra", answer: "E. B. Grandin Print Shop" }
+                ]
+            }
+        ];
+
+        // Loads a clue picture from the images/ folder. Tries .jpg, .jpeg, .png, .webp, .avif
+        // (any capitalization of the extension), then falls back to the placeholder.
+        function loadClueImage(imgEl, src, fallbackSrc) {
+            let candidates = [src];
+            const m = /^(images\/.+)\.(jpe?g|png|webp|avif|gif)$/i.exec(src || '');
+            if (m) {
+                const base = m[1];
+                candidates = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'JPG', 'JPEG', 'PNG', 'WEBP', 'AVIF'].map(ext => base + '.' + ext);
+            }
+            if (fallbackSrc) candidates.push(fallbackSrc);
+            let i = 0;
+            imgEl.onerror = () => {
+                i++;
+                if (i < candidates.length) imgEl.src = candidates[i];
+                else imgEl.onerror = null;
+            };
+            imgEl.src = candidates[0];
+        }
+
+        let TRIVIA_DATA = JSON.parse(JSON.stringify(DEFAULT_TRIVIA_DATA));
+
+
+        /* ===================================================================
+         * GAME SETUP: levels, categories and the question library
+         * (the leveled questions live in trivia-questions.js)
+         * =================================================================== */
+        // The original board's categories stay available, the same at every level.
+        const CLASSIC_IDS = { 'Youth Music': 'music', 'Church Images': 'images', 'Scripture Mastery': 'mastery', 'Modern Church': 'modern' };
+        const FULL_DEFAULT_LIBRARY = [
+            ...DEFAULT_QUESTION_LIBRARY,
+            ...DEFAULT_TRIVIA_DATA.filter(c => CLASSIC_IDS[c.category]).map(c => ({
+                id: CLASSIC_IDS[c.category], category: c.category, icon: c.icon,
+                group: (c.category === 'Youth Music' || c.category === 'Church Images') ? 'Pictures & Songs' : 'Classic',
+                anyLevel: true, questions: c.questions,
+            })),
+        ];
+        const SETUP_GROUPS = ['Scriptures', 'Gospel & History', 'Pictures & Songs', 'Classic'];
+        const MIN_CATS = 2, MAX_CATS = 8;
+        let QUESTION_LIBRARY = JSON.parse(JSON.stringify(FULL_DEFAULT_LIBRARY));
+        let gameSetup = { level: 'youth', categories: ['bom', 'ot', 'nt', 'aof', 'music'], rules: { dailyDoubles: 1, steals: true, noPhones: false } };
+
+        function loadLibrary() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('youth_trivia_library') || 'null');
+                if (saved) QUESTION_LIBRARY = QUESTION_LIBRARY.map(c => (saved[c.id] ? { ...c, ...saved[c.id] } : c));
+            } catch (e) {}
+            try {
+                const s = JSON.parse(localStorage.getItem('youth_trivia_setup') || 'null');
+                if (s && TRIVIA_LEVELS.some(l => l.id === s.level)) gameSetup.level = s.level;
+                if (s && Array.isArray(s.categories)) gameSetup.categories = s.categories.filter(id => QUESTION_LIBRARY.some(c => c.id === id));
+                if (s && s.rules) gameSetup.rules = { ...gameSetup.rules, ...s.rules };
+            } catch (e) {}
+        }
+
+        // Only categories that were edited are saved, so new built-in questions still show up later.
+        function saveLibrary() {
+            const out = {};
+            QUESTION_LIBRARY.forEach(c => {
+                const def = FULL_DEFAULT_LIBRARY.find(d => d.id === c.id);
+                const mine = c.anyLevel ? { questions: c.questions } : { levels: c.levels };
+                const orig = def ? (def.anyLevel ? { questions: def.questions } : { levels: def.levels }) : null;
+                if (JSON.stringify(mine) !== JSON.stringify(orig)) out[c.id] = mine;
+            });
+            try { localStorage.setItem('youth_trivia_library', JSON.stringify(out)); }
+            catch (e) { alert('Storage is full. Big songs or pictures saved inside the question bank take a lot of room; use the Pictures & Songs folders instead.'); }
+        }
+
+        // Copy edits made on the board back into the library for that category and level.
+        function syncBoardToLibrary() {
+            TRIVIA_DATA.forEach(cat => {
+                const lib = QUESTION_LIBRARY.find(c => c.id === cat.libId);
+                if (!lib) return;
+                const qs = JSON.parse(JSON.stringify(cat.questions));
+                if (lib.anyLevel) lib.questions = qs;
+                else if (lib.levels[cat.level]) lib.levels[cat.level] = qs;
+            });
+            saveLibrary();
+        }
+
+        function saveSetup() {
+            localStorage.setItem('youth_trivia_setup', JSON.stringify(gameSetup));
+        }
+
+        function setupSignature() {
+            return gameSetup.level + '|' + gameSetup.categories.join(',');
+        }
+
+        function buildBoardFromSetup() {
+            return gameSetup.categories
+                .map(id => QUESTION_LIBRARY.find(c => c.id === id))
+                .filter(Boolean)
+                .map(c => ({
+                    libId: c.id,
+                    level: c.anyLevel ? 'any' : gameSetup.level,
+                    category: c.category,
+                    icon: c.icon,
+                    questions: JSON.parse(JSON.stringify(c.anyLevel ? c.questions : (c.levels[gameSetup.level] || []))),
+                }));
+        }
+
+        // Called by Start. Builds a fresh board when the level or categories changed;
+        // otherwise keeps the board that is already in play.
+        function applyGameSetup() {
+            if (gameSetup.categories.length < MIN_CATS) {
+                alert(`Pick at least ${MIN_CATS} categories for the board.`);
+                return { ok: false };
+            }
+            const sig = setupSignature();
+            const boardSig = localStorage.getItem('youth_trivia_board_sig');
+            if (sig === boardSig && TRIVIA_DATA.length) {
+                pickDailyDoubles(false);   // only changes them if the Daily Double setting changed
+                return { ok: true, rebuilt: false };
+            }
+
+            const live = window.Live && Live.state;
+            const inProgress = state.completedClues.size > 0 ||
+                (live && (live.used.length || live.scores.red || live.scores.blue));
+            if (inProgress && boardSig && !confirm('Start a new board with this level and these categories? Team scores and used clues will reset. Players stay joined.')) {
+                return { ok: false };
+            }
+            TRIVIA_DATA = buildBoardFromSetup();
+            state.completedClues.clear();
+            localStorage.setItem('youth_trivia_board_sig', sig);
+            pickDailyDoubles(true);
+            saveLocalState();
+            initBoard();
+            initKeyContent();
+            initBankCategoryFilter();
+            return { ok: true, rebuilt: true };
+        }
+
+        function renderSetup() {
+            const lv = document.getElementById('setup-levels');
+            lv.innerHTML = TRIVIA_LEVELS.map(l => {
+                const on = gameSetup.level === l.id;
+                return `<button onclick="setSetupLevel('${l.id}')" class="text-left p-4 rounded-2xl border-2 transition ${on ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800 bg-slate-900 hover:border-slate-600'}">
+                    <div class="flex items-center gap-2 text-base font-black ${on ? 'text-amber-400' : 'text-white'}">
+                        <i class="fa-solid ${l.icon}"></i> ${l.name}${on ? ' <i class="fa-solid fa-circle-check ml-auto"></i>' : ''}</div>
+                    <div class="text-xs text-slate-400 mt-1">${l.blurb}</div>
+                </button>`;
+            }).join('');
+
+            const n = gameSetup.categories.length;
+            const count = document.getElementById('setup-count');
+            count.textContent = `${n} picked · each one is a column on the board (${MIN_CATS}-${MAX_CATS})`;
+            count.className = 'normal-case tracking-normal font-semibold ml-1 ' + (n < MIN_CATS ? 'text-rose-400' : 'text-slate-500');
+
+            renderSetupRules();
+            const box = document.getElementById('setup-categories');
+            box.innerHTML = SETUP_GROUPS.map(group => {
+                const cats = QUESTION_LIBRARY.filter(c => c.group === group);
+                if (!cats.length) return '';
+                const chips = cats.map(c => {
+                    const pos = gameSetup.categories.indexOf(c.id);
+                    const on = pos >= 0;
+                    return `<button onclick="toggleSetupCategory('${c.id}')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition ${on ? 'border-amber-400 bg-amber-500/15 text-white' : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white hover:border-slate-600'}">
+                        <span class="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black ${on ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-600'}">${on ? pos + 1 : ''}</span>
+                        <i class="fa-solid ${c.icon} ${on ? 'text-amber-400' : ''}"></i> ${escMedia(c.category)}
+                    </button>`;
+                }).join('');
+                const note = group === 'Pictures & Songs' || group === 'Classic' ? ' <span class="normal-case tracking-normal font-semibold text-slate-600">(same questions at every level)</span>' : '';
+                return `<div><div class="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1.5">${group}${note}</div><div class="flex flex-wrap gap-2">${chips}</div></div>`;
+            }).join('');
+        }
+
+        /* ----- Daily Doubles and steals ----- */
+        function loadDailyDoubles() {
+            try { return JSON.parse(localStorage.getItem('youth_trivia_dd') || 'null'); } catch (e) { return null; }
+        }
+
+        // Hides Daily Doubles on random tiles in the 200-500 rows, in different columns when possible.
+        // freshBoard: every tile is back in play (new board or reset), so any tile can be picked.
+        function pickDailyDoubles(freshBoard) {
+            const want = Number(gameSetup.rules.dailyDoubles) || 0;
+            const sig = localStorage.getItem('youth_trivia_board_sig');
+            const saved = loadDailyDoubles();
+            if (!freshBoard && saved && saved.count === want && saved.sig === sig) return;
+            const used = freshBoard ? new Set() :
+                new Set([...state.completedClues, ...((window.Live && Live.state && Live.state.used) || [])]);
+            const spots = [];
+            TRIVIA_DATA.forEach((cat, c) => {
+                for (let r = 1; r < 5; r++) {
+                    const key = `cat${c}_q${r}`;
+                    if (cat.questions[r] && !isEmptySlot(cat.questions[r]) && !used.has(key)) spots.push({ key, c });
+                }
+            });
+            for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+            const keys = [], cols = new Set();
+            spots.forEach(s => { if (keys.length < want && !cols.has(s.c)) { keys.push(s.key); cols.add(s.c); } });
+            spots.forEach(s => { if (keys.length < want && !keys.includes(s.key)) keys.push(s.key); });
+            localStorage.setItem('youth_trivia_dd', JSON.stringify({ count: want, sig, keys }));
+        }
+
+        function isDailyDouble(key) {
+            const saved = loadDailyDoubles();
+            return !!(saved && saved.keys.includes(key));
+        }
+
+        function noPhonesMode() {
+            return gameSetup.rules.noPhones === true;
+        }
+
+        function stealsEnabled() {
+            return gameSetup.rules.steals !== false;
+        }
+
+        function setSetupRule(name, value) {
+            gameSetup.rules[name] = value;
+            saveSetup();
+            renderSetup();
+        }
+
+        function renderSetupRules() {
+            const r = gameSetup.rules;
+            const opt = (name, value, label, on) => `<button onclick="setSetupRule('${name}', ${JSON.stringify(value)})" class="flex-1 px-3 py-2 rounded-lg text-xs font-bold border transition ${on ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'}">${label}</button>`;
+            document.getElementById('setup-rules').innerHTML = `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 md:col-span-2">
+                    <div class="text-sm font-black text-white">📱 Players</div>
+                    <div class="text-xs text-slate-400">${r.noPhones
+                        ? 'No phones: teams answer out loud and you tap Correct or Wrong. No one needs to join.'
+                        : 'Phones: players join with the QR code, a wheel picks who answers, and they type it on their phone.'}</div>
+                    <div class="flex gap-2">${opt('noPhones', false, '📱 Phones', !r.noPhones)}${opt('noPhones', true, '🗣️ No phones (answer out loud)', !!r.noPhones)}</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <div class="text-sm font-black text-white">⭐ Daily Doubles</div>
+                    <div class="text-xs text-slate-400">Hidden tiles. The team wagers points: right answer wins the wager, wrong answer loses it.</div>
+                    <div class="flex gap-2">${[0, 1, 2].map(n => opt('dailyDoubles', n, n === 0 ? 'None' : n, Number(r.dailyDoubles) === n)).join('')}</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <div class="text-sm font-black text-white">🕵️ Steals</div>
+                    <div class="text-xs text-slate-400">${r.noPhones
+                        ? 'If the answering team misses, you can give the other team the steal for half points (or a quarter-points bonus if they had it first).'
+                        : 'The other team can type the answer on their phones. If the answering team misses, a right steal gets half points. If both get it right, the stealers still get a quarter-points bonus.'}</div>
+                    <div class="flex gap-2">${opt('steals', true, 'On', r.steals !== false)}${opt('steals', false, 'Off', r.steals === false)}</div>
+                </div>`;
+        }
+
+        function setSetupLevel(id) {
+            gameSetup.level = id;
+            saveSetup();
+            renderSetup();
+        }
+
+        function toggleSetupCategory(id) {
+            const i = gameSetup.categories.indexOf(id);
+            if (i >= 0) gameSetup.categories.splice(i, 1);
+            else if (gameSetup.categories.length >= MAX_CATS) { alert(`The board fits up to ${MAX_CATS} categories.`); return; }
+            else gameSetup.categories.push(id);
+            saveSetup();
+            renderSetup();
+        }
+
+        function randomSetupCategories() {
+            const pool = QUESTION_LIBRARY.filter(c => !c.anyLevel).map(c => c.id);
+            for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+            gameSetup.categories = pool.slice(0, 5);
+            saveSetup();
+            renderSetup();
+        }
+
+        function clearSetupCategories() {
+            gameSetup.categories = [];
+            saveSetup();
+            renderSetup();
+        }
+
+        /* ===================================================================
+         * 2. STATE MANAGEMENT
+         * =================================================================== */
+        let state = {
+            currentView: 'lobby',
+            player: { id: '', name: '', score: 0 },
+            activeClue: null,
+            clueKey: null,
+            completedClues: new Set(),
+            players: {},
+            timerInterval: null,
+            audioPlaying: false
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLibrary();
+            renderSetup();
+            loadLocalState();
+            initQRCode();
+            initBoard();
+            initKeyContent();
+            initBankCategoryFilter();
+            setupMediaDropzones();
+            showLobbyScreen();
+        });
+
+        function initQRCode() {
+            const qrContainer = document.getElementById('lobby-qrcode');
+            qrContainer.innerHTML = '';
+            if (typeof QRCode === 'undefined') return;
+            const currentUrl = window.location.href.split('?')[0] + '?mode=player';
+            new QRCode(qrContainer, {
+                text: currentUrl,
+                width: 160,
+                height: 160,
+                colorDark : "#0f172a",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem('youth_trivia_dataset', JSON.stringify(TRIVIA_DATA));
+                localStorage.setItem('youth_trivia_players', JSON.stringify(state.players));
+                localStorage.setItem('youth_trivia_completed', JSON.stringify(Array.from(state.completedClues)));
+            } catch (e) {
+                alert("Storage limit reached! Try using smaller/shorter audio files or exporting your Question Bank to JSON.");
+            }
+        }
+
+        // A game saved before the images/ folder existed still points at the old
+        // placeholder links. Swap those for the images/ paths (keeping the placeholder as fallback).
+        function upgradePlaceholderImages() {
+            const byPlaceholder = {};
+            DEFAULT_TRIVIA_DATA.forEach(cat => cat.questions.forEach(q => {
+                if (q.fallbackSrc) byPlaceholder[q.fallbackSrc] = q;
+            }));
+            TRIVIA_DATA.forEach(cat => (cat.questions || []).forEach(q => {
+                const def = byPlaceholder[q.imageSrc];
+                if (def) { q.imageSrc = def.imageSrc; q.fallbackSrc = def.fallbackSrc; }
+                // Songs saved before the music/ folder existed have no file; point them at it.
+                if (q.type === 'audio' && !q.audioSrc && q.songTitle) {
+                    const song = DEFAULT_TRIVIA_DATA.flatMap(c => c.questions).find(x => x.songTitle === q.songTitle && x.audioSrc);
+                    if (song) q.audioSrc = song.audioSrc;
+                }
+                // The 300 clue changed from the Sacrament to the Sacred Grove (2026-12-01).
+                const oldSacrament = ['images/sacrament.jpg', 'https://placehold.co/600x400/0f172a/38bdf8?text=Sacrament+Bread+and+Water'];
+                if (q.type === 'image' && (oldSacrament.includes(q.imageSrc) || q.imageSrc === 'images/sacred-grove.jpg')) {
+                    const grove = DEFAULT_TRIVIA_DATA.find(c => c.category === 'Church Images').questions.find(x => x.answer === 'Sacred Grove');
+                    Object.assign(q, JSON.parse(JSON.stringify(grove)));
+                }
+            }));
+        }
+
+        function loadLocalState() {
+            const savedDataset = localStorage.getItem('youth_trivia_dataset');
+            const savedPlayers = localStorage.getItem('youth_trivia_players');
+            const savedCompleted = localStorage.getItem('youth_trivia_completed');
+
+            if (savedDataset) {
+                try { TRIVIA_DATA = JSON.parse(savedDataset); } catch(e){}
+                upgradePlaceholderImages();
+            }
+            if (savedPlayers) state.players = JSON.parse(savedPlayers);
+            if (savedCompleted) state.completedClues = new Set(JSON.parse(savedCompleted));
+            
+            updateHostLeaderboard();
+            updateLobbyPlayerList();
+        }
+
+        function showLobbyScreen() {
+            state.currentView = 'lobby';
+            document.getElementById('view-lobby').classList.remove('hidden');
+            document.getElementById('view-game').classList.add('hidden');
+        }
+
+        function startGameFromLobby() {
+            if (!applyGameSetup().ok) return;
+            document.getElementById('view-lobby').classList.add('hidden');
+            document.getElementById('view-game').classList.remove('hidden');
+            switchView('host');
+        }
+
+        function switchView(view) {
+            state.currentView = view;
+            const btnHost = document.getElementById('btn-mode-host');
+            const btnPlayer = document.getElementById('btn-mode-player');
+            const viewHost = document.getElementById('view-host');
+            const viewPlayer = document.getElementById('view-player');
+
+            document.getElementById('view-lobby').classList.add('hidden');
+            document.getElementById('view-game').classList.remove('hidden');
+
+            if (view === 'host') {
+                btnHost.className = "px-3 py-1.5 rounded-lg bg-church-600 text-white font-bold shadow";
+                btnPlayer.className = "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white";
+                viewHost.classList.remove('hidden');
+                viewPlayer.classList.add('hidden');
+            } else {
+                btnPlayer.className = "px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold shadow";
+                btnHost.className = "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white";
+                viewPlayer.classList.remove('hidden');
+                viewHost.classList.add('hidden');
+            }
+        }
+
+        /* ===================================================================
+         * 3. HOST BOARD & CLUE MODAL LOGIC
+         * =================================================================== */
+        function initBoard() {
+            const board = document.getElementById('trivia-board');
+            board.innerHTML = '';
+            board.style.gridTemplateColumns = `repeat(${Math.max(1, TRIVIA_DATA.length)}, minmax(0, 1fr))`;
+
+            TRIVIA_DATA.forEach(cat => {
+                const header = document.createElement('div');
+                header.className = "bg-church-800 border border-church-700 rounded-2xl p-3 text-center flex flex-col items-center justify-center min-h-[70px]";
+                header.innerHTML = `
+                    <i class="fa-solid ${cat.icon || 'fa-star'} text-amber-400 text-lg mb-1"></i>
+                    <h3 class="font-extrabold text-xs text-white uppercase tracking-wider leading-tight">${cat.category}</h3>
+                `;
+                board.appendChild(header);
+            });
+
+            for (let row = 0; row < 5; row++) {
+                TRIVIA_DATA.forEach((cat, colIdx) => {
+                    const q = cat.questions[row];
+                    const clueKey = `cat${colIdx}_q${row}`;
+                    const isCompleted = state.completedClues.has(clueKey);
+
+                    const tile = document.createElement('button');
+                    tile.id = `tile-${clueKey}`;
+                    tile.onclick = () => openClue(colIdx, row, clueKey);
+                    
+                    if (isCompleted) {
+                        tile.className = "tile-card disabled bg-slate-900/40 border border-slate-800/50 rounded-2xl flex items-center justify-center opacity-30 cursor-not-allowed";
+                        tile.innerHTML = `<span class="text-xs font-bold text-slate-600">USED</span>`;
+                    } else if (q && !isEmptySlot(q)) {
+                        tile.className = "tile-card bg-slate-900 border border-slate-800 hover:border-amber-400/50 rounded-2xl flex items-center justify-center cursor-pointer shadow-lg group";
+                        tile.innerHTML = `<span class="text-xl md:text-2xl font-black text-amber-400 group-hover:scale-110 transition">${q.points || ((row + 1) * 100)}</span>`;
+                    } else {
+                        tile.className = "tile-card disabled bg-slate-900/20 border border-slate-800/30 rounded-2xl flex items-center justify-center opacity-20";
+                        tile.innerHTML = `<span class="text-xs font-bold text-slate-700">EMPTY</span>`;
+                    }
+
+                    board.appendChild(tile);
+                });
+            }
+        }
+
+        function openClue(colIdx, rowIdx, clueKey) {
+            if (state.completedClues.has(clueKey)) return;
+
+            const clue = TRIVIA_DATA[colIdx]?.questions[rowIdx];
+            if (!clue) return;
+
+            const catName = TRIVIA_DATA[colIdx].category;
+
+            state.activeClue = { ...clue, colIdx, rowIdx, catName };
+            state.clueKey = clueKey;
+
+            document.getElementById('modal-cat-title').innerText = catName;
+            document.getElementById('modal-points-title').innerText = `${clue.points || ((rowIdx + 1) * 100)} POINTS`;
+            document.getElementById('modal-clue-text').innerText = clue.clue;
+            document.getElementById('modal-answer-text').innerText = clue.answer + (clue.ref ? `  (${clue.ref})` : '');
+
+            const audioBox = document.getElementById('audio-snippet-player');
+            if (clue.type === 'audio') {
+                audioBox.classList.remove('hidden');
+                const sourceLabel = clue.audioName ? `Track: ${clue.audioName} | ` : '';
+                document.getElementById('audio-offset-info').innerText = `${sourceLabel}Start: ${clue.startTime || 0}s | Duration: ${clue.duration || 8}s`;
+            } else {
+                audioBox.classList.add('hidden');
+            }
+
+            const imgBox = document.getElementById('image-clue-container');
+            if (clue.type === 'image' && clue.imageSrc) {
+                loadClueImage(document.getElementById('modal-clue-image'), clue.imageSrc, clue.fallbackSrc);
+                imgBox.classList.remove('hidden');
+            } else {
+                imgBox.classList.add('hidden');
+            }
+
+            document.getElementById('answer-reveal-box').classList.add('hidden');
+            renderSubmissionsList();
+
+            document.getElementById('modal-clue').classList.remove('hidden');
+            startTimer(20);
+
+            broadcastClueToPlayers(catName, clue.clue);
+        }
+
+        function closeClueModal() {
+            stopAudioClip();
+            clearInterval(state.timerInterval);
+            document.getElementById('modal-clue').classList.add('hidden');
+
+            if (state.clueKey) {
+                state.completedClues.add(state.clueKey);
+                saveLocalState();
+                initBoard();
+            }
+
+            clearPlayerActiveClues();
+        }
+
+        function revealAnswer() {
+            document.getElementById('answer-reveal-box').classList.remove('hidden');
+        }
+
+        function startTimer(seconds) {
+            clearInterval(state.timerInterval);
+            let timeLeft = seconds;
+            const timerEl = document.getElementById('timer-sec');
+            timerEl.innerText = timeLeft;
+
+            state.timerInterval = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                }
+            }, 1000);
+        }
+
+        /* ===================================================================
+         * 4. AUDIO SNIPPET PLAYER LOGIC (LIVE GAME)
+         * =================================================================== */
+        let audioContext = null;
+        let currentAudio = null;      // the <audio> element playing right now
+        let clipStopTimer = null;     // ends the clip after its duration
+        const audioBlobCache = {};    // song path -> blob URL (loads each MP3 once)
+
+        // Load an MP3 fully into memory so jumping to the start time always works,
+        // even on simple servers. Each song is only downloaded once per page load.
+        function loadSongBlob(src) {
+            if (!audioBlobCache[src]) {
+                audioBlobCache[src] = fetch(src)
+                    .then(r => { if (!r.ok) throw new Error('Song file not found: ' + src); return r.blob(); })
+                    .then(b => URL.createObjectURL(b))
+                    .catch(err => { delete audioBlobCache[src]; throw err; });
+            }
+            return audioBlobCache[src];
+        }
+
+        function playCurrentAudioClip() {
+            if (!state.activeClue || state.activeClue.type !== 'audio') return;
+            const clue = state.activeClue;
+            stopAudioClip(); // never let two clips overlap
+
+            document.getElementById('eq-visualizer').classList.remove('hidden');
+            state.audioPlaying = true;
+            const durationMs = (clue.duration || 8) * 1000;
+
+            if (!clue.audioSrc) {
+                playSynthesizedNotes(clue.synthNotes || [261, 293, 329, 392], clue.duration || 8);
+                return;
+            }
+
+            const thisClue = clue;
+            loadSongBlob(clue.audioSrc).then(url => {
+                if (!state.audioPlaying || state.activeClue !== thisClue) return; // stopped while loading
+                const audio = new Audio(url);
+                currentAudio = audio;
+                audio.addEventListener('ended', stopAudioClip, { once: true });
+                audio.addEventListener('loadedmetadata', () => {
+                    audio.currentTime = Math.min(clue.startTime || 0, Math.max(0, audio.duration - 1));
+                    audio.play().catch(e => console.log('Audio play error:', e));
+                    clipStopTimer = setTimeout(stopAudioClip, durationMs);
+                }, { once: true });
+            }).catch(err => {
+                // File missing or unreadable: fall back to the piano tune so the game keeps going
+                console.warn(err.message, '- playing piano tune instead');
+                if (state.audioPlaying) playSynthesizedNotes(clue.synthNotes || [261, 293, 329, 392], clue.duration || 8);
+            });
+        }
+
+        function playSynthesizedNotes(notes, durationSec) {
+            try {
+                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioContext.state === 'suspended') audioContext.resume();
+                
+                let noteIndex = 0;
+                const noteInterval = (durationSec * 1000) / notes.length;
+
+                const synthLoop = setInterval(() => {
+                    if (!state.audioPlaying || noteIndex >= notes.length) {
+                        clearInterval(synthLoop);
+                        stopAudioClip();
+                        return;
+                    }
+
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(notes[noteIndex], audioContext.currentTime);
+
+                    gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + (noteInterval / 1000));
+
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+
+                    osc.start();
+                    osc.stop(audioContext.currentTime + (noteInterval / 1000));
+
+                    noteIndex++;
+                }, noteInterval);
+            } catch (e) {
+                console.log("Audio synth error:", e);
+            }
+        }
+
+        function stopAudioClip() {
+            state.audioPlaying = false;
+            if (clipStopTimer) { clearTimeout(clipStopTimer); clipStopTimer = null; }
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+            const eq = document.getElementById('eq-visualizer');
+            if (eq) eq.classList.add('hidden');
+        }
+
+        /* ===================================================================
+         * 5. PLAYER MOBILE & REAL-TIME INTERACTION
+         * =================================================================== */
+        function joinGameAsPlayer() {
+            const nameInput = document.getElementById('input-player-name').value.trim();
+            if (!nameInput) {
+                alert("Please enter a name or team name to join!");
+                return;
+            }
+
+            const playerId = 'p_' + Math.random().toString(36).substr(2, 6);
+            state.player = { id: playerId, name: nameInput, score: 0 };
+
+            state.players[playerId] = { name: nameInput, score: 0, answer: '' };
+            saveLocalState();
+
+            document.getElementById('player-join-card').classList.add('hidden');
+            document.getElementById('player-game-card').classList.remove('hidden');
+            document.getElementById('player-card-name').innerText = nameInput;
+            document.getElementById('player-card-score').innerText = `0 pts`;
+
+            updateHostLeaderboard();
+            updateLobbyPlayerList();
+        }
+
+        function broadcastClueToPlayers(catName, clueText) {
+            document.getElementById('player-active-clue-area').classList.add('hidden');
+            document.getElementById('player-input-area').classList.remove('hidden');
+            document.getElementById('player-submitted-confirm').classList.add('hidden');
+            document.getElementById('btn-submit-answer').classList.remove('hidden');
+
+            document.getElementById('player-clue-category').innerText = catName;
+            document.getElementById('player-clue-text').innerText = clueText;
+            document.getElementById('input-player-answer').value = '';
+        }
+
+        function clearPlayerActiveClues() {
+            document.getElementById('player-active-clue-area').classList.remove('hidden');
+            document.getElementById('player-input-area').classList.add('hidden');
+        }
+
+        function submitPlayerAnswer() {
+            const answerVal = document.getElementById('input-player-answer').value.trim();
+            if (!answerVal) return;
+
+            if (state.player.id && state.players[state.player.id]) {
+                state.players[state.player.id].answer = answerVal;
+                saveLocalState();
+            }
+
+            document.getElementById('btn-submit-answer').classList.add('hidden');
+            document.getElementById('player-submitted-confirm').classList.remove('hidden');
+
+            renderSubmissionsList();
+        }
+
+        function renderSubmissionsList() {
+            const listEl = document.getElementById('modal-submissions-list');
+            const countEl = document.getElementById('submissions-count');
+            listEl.innerHTML = '';
+
+            const playerEntries = Object.entries(state.players);
+            const submittedEntries = playerEntries.filter(([_, p]) => p.answer);
+
+            countEl.innerText = submittedEntries.length;
+
+            if (submittedEntries.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-500 italic text-center py-2">Waiting for answers...</div>`;
+                return;
+            }
+
+            submittedEntries.forEach(([pId, pData]) => {
+                const row = document.createElement('div');
+                row.className = "flex justify-between items-center bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-xs";
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-200">${pData.name}:</span>
+                        <span class="text-amber-300 font-semibold">"${pData.answer}"</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="awardPoints('${pId}', ${state.activeClue ? state.activeClue.points : 100})" class="px-2 py-1 bg-emerald-600/30 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded font-bold transition">
+                            +${state.activeClue ? state.activeClue.points : 100}
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function awardPoints(playerId, pts) {
+            if (state.players[playerId]) {
+                state.players[playerId].score += pts;
+                saveLocalState();
+                updateHostLeaderboard();
+
+                if (state.player.id === playerId) {
+                    document.getElementById('player-card-score').innerText = `${state.players[playerId].score} pts`;
+                }
+            }
+        }
+
+        function updateHostLeaderboard() {
+            const boardEl = document.getElementById('host-leaderboard');
+            const countBadge = document.getElementById('host-player-count');
+            const playerKeys = Object.keys(state.players);
+
+            countBadge.innerText = `${playerKeys.length} Joined`;
+
+            if (playerKeys.length === 0) {
+                boardEl.innerHTML = `<div class="text-xs text-slate-500 italic col-span-full py-2 text-center">No players connected yet. Have youth join via QR code or Player view!</div>`;
+                return;
+            }
+
+            boardEl.innerHTML = '';
+            playerKeys.forEach(id => {
+                const p = state.players[id];
+                const card = document.createElement('div');
+                card.className = "bg-slate-950 border border-slate-800 p-3 rounded-xl text-center space-y-1 shadow";
+                card.innerHTML = `
+                    <span class="text-xs font-bold text-slate-300 block truncate">${p.name}</span>
+                    <span class="text-sm font-black text-amber-400">${p.score} pts</span>
+                `;
+                boardEl.appendChild(card);
+            });
+        }
+
+        function updateLobbyPlayerList() {
+            const listEl = document.getElementById('lobby-player-list');
+            const countEl = document.getElementById('lobby-count');
+            const playerKeys = Object.keys(state.players);
+
+            countEl.innerText = playerKeys.length;
+
+            if (playerKeys.length === 0) {
+                listEl.innerHTML = `<div class="text-xs text-slate-500 italic text-center py-8">Waiting for youth to scan QR code or join...</div>`;
+                return;
+            }
+
+            listEl.innerHTML = '';
+            playerKeys.forEach(id => {
+                const p = state.players[id];
+                const badge = document.createElement('div');
+                badge.className = "flex items-center justify-between bg-slate-900 border border-slate-800 px-3 py-2 rounded-xl text-xs";
+                badge.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-user text-amber-400"></i>
+                        <span class="font-bold text-slate-200">${p.name}</span>
+                    </div>
+                    <span class="text-[10px] text-emerald-400 font-bold uppercase"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Ready</span>
+                `;
+                listEl.appendChild(badge);
+            });
+        }
+
+        function resetGameScores() {
+            state.completedClues.clear();
+            Object.keys(state.players).forEach(id => {
+                state.players[id].score = 0;
+                state.players[id].answer = '';
+            });
+            saveLocalState();
+            initBoard();
+            updateHostLeaderboard();
+            updateLobbyPlayerList();
+        }
+
+        /* ===================================================================
+         * 6. QUESTION BANK & EDITOR MANAGEMENT PANEL LOGIC
+         * =================================================================== */
+        function openBankEditorModal() {
+            initBankCategoryFilter();
+            renderBankQuestionList();
+            document.getElementById('modal-bank-editor').classList.remove('hidden');
+        }
+
+        function closeBankEditorModal() {
+            document.getElementById('modal-bank-editor').classList.add('hidden');
+        }
+
+        function initBankCategoryFilter() {
+            const catFilter = document.getElementById('bank-cat-filter');
+            catFilter.innerHTML = `<option value="ALL">All Categories</option>`;
+            TRIVIA_DATA.forEach((cat, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.innerText = cat.category;
+                catFilter.appendChild(opt);
+            });
+        }
+
+        function renderBankQuestionList() {
+            const listContainer = document.getElementById('bank-question-list');
+            const searchQuery = document.getElementById('bank-search-input').value.toLowerCase().trim();
+            const catFilterVal = document.getElementById('bank-cat-filter').value;
+            
+            listContainer.innerHTML = '';
+            let totalCount = 0;
+
+            TRIVIA_DATA.forEach((cat, cIdx) => {
+                if (catFilterVal !== "ALL" && parseInt(catFilterVal) !== cIdx) return;
+
+                cat.questions.forEach((q, rIdx) => {
+                    if (!q) return;
+
+                    if (searchQuery) {
+                        const matchClue = q.clue.toLowerCase().includes(searchQuery);
+                        const matchAnswer = q.answer.toLowerCase().includes(searchQuery);
+                        const matchCat = cat.category.toLowerCase().includes(searchQuery);
+                        if (!matchClue && !matchAnswer && !matchCat) return;
+                    }
+
+                    totalCount++;
+
+                    const card = document.createElement('div');
+                    card.className = "bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-slate-700 transition";
+
+                    let typeBadge = '';
+                    let mediaThumb = '';
+
+                    if (q.type === 'audio') {
+                        const fileTag = q.audioName ? ` • ${q.audioName}` : (q.audioSrc ? ' • Custom Audio' : ' • Synth');
+                        typeBadge = `<span class="px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded text-[10px] font-bold border border-amber-500/20"><i class="fa-solid fa-music mr-1"></i>Audio (${q.startTime || 0}s${fileTag})</span>`;
+                    } else if (q.type === 'image') {
+                        typeBadge = `<span class="px-2 py-0.5 bg-sky-500/10 text-sky-400 rounded text-[10px] font-bold border border-sky-500/20"><i class="fa-solid fa-image mr-1"></i>Visual</span>`;
+                        if (q.imageSrc) {
+                            mediaThumb = `<img src="${q.imageSrc}" alt="Thumb" class="w-14 h-14 rounded-xl object-cover border border-slate-800 shrink-0">`;
+                        }
+                    } else {
+                        typeBadge = `<span class="px-2 py-0.5 bg-slate-800 text-slate-400 rounded text-[10px] font-bold border border-slate-700"><i class="fa-solid fa-font mr-1"></i>Text</span>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3 flex-grow">
+                            ${mediaThumb}
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 bg-church-800 text-church-100 rounded text-[10px] font-extrabold uppercase tracking-wider">${cat.category}</span>
+                                    <span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 rounded text-[10px] font-extrabold">${q.points || ((rIdx + 1) * 100)} PTS</span>
+                                    ${typeBadge}
+                                </div>
+                                <p class="text-sm font-bold text-white">${q.clue}</p>
+                                <div class="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                                    <i class="fa-solid fa-check text-[10px]"></i> Answer: <span>${q.answer}</span>${q.ref ? `<span class="text-slate-500 font-normal ml-1">· ${q.ref}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 self-end md:self-center shrink-0">
+                            <button onclick="openQuestionFormModal(${cIdx}, ${rIdx})" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition flex items-center gap-1">
+                                <i class="fa-solid fa-pen text-amber-400"></i> Edit
+                            </button>
+                            <button onclick="deleteQuestion(${cIdx}, ${rIdx})" class="px-3 py-1.5 bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 text-xs font-bold rounded-xl border border-rose-800/40 transition flex items-center gap-1">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    `;
+
+                    listContainer.appendChild(card);
+                });
+            });
+
+            document.getElementById('bank-total-count').innerText = totalCount;
+
+            if (totalCount === 0) {
+                listContainer.innerHTML = `<div class="text-xs text-slate-500 italic text-center py-12">No questions found matching your filter criteria.</div>`;
+            }
+        }
+
+        /* ===================================================================
+         * 7. DRAG-AND-DROP MEDIA & AUDIO SCRUBBER FOR QUESTION EDITOR
+         * =================================================================== */
+        let editorPreviewAudio = new Audio();
+        let editorSnippetTimer = null;
+        let currentUploadedAudioName = "";
+
+        function setupMediaDropzones() {
+            // Image Dropzone
+            const imgDrop = document.getElementById('image-dropzone');
+            ['dragenter', 'dragover'].forEach(evt => {
+                imgDrop.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    imgDrop.classList.add('dropzone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                imgDrop.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    imgDrop.classList.remove('dropzone-active');
+                });
+            });
+            imgDrop.addEventListener('drop', e => {
+                const file = e.dataTransfer.files?.[0];
+                if (file) processImageFile(file);
+            });
+
+            // Audio Dropzone
+            const audioDrop = document.getElementById('audio-dropzone');
+            ['dragenter', 'dragover'].forEach(evt => {
+                audioDrop.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    audioDrop.classList.add('dropzone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                audioDrop.addEventListener(evt, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    audioDrop.classList.remove('dropzone-active');
+                });
+            });
+            audioDrop.addEventListener('drop', e => {
+                const file = e.dataTransfer.files?.[0];
+                if (file) processAudioFile(file);
+            });
+
+            // Scrubber wiring
+            const scrubber = document.getElementById('editor-audio-scrubber');
+            editorPreviewAudio.addEventListener('loadedmetadata', () => {
+                scrubber.max = editorPreviewAudio.duration || 100;
+                document.getElementById('editor-audio-total').innerText = formatSeconds(editorPreviewAudio.duration);
+            });
+            editorPreviewAudio.addEventListener('timeupdate', () => {
+                scrubber.value = editorPreviewAudio.currentTime;
+                document.getElementById('editor-audio-current').innerText = formatSeconds(editorPreviewAudio.currentTime);
+            });
+            editorPreviewAudio.addEventListener('ended', () => {
+                document.getElementById('btn-editor-play-pause').innerHTML = `<i class="fa-solid fa-play"></i> Play Full`;
+            });
+            scrubber.addEventListener('input', () => {
+                editorPreviewAudio.currentTime = parseFloat(scrubber.value);
+            });
+        }
+
+        function formatSeconds(sec) {
+            if (!sec || isNaN(sec)) return "0:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // --- Image Drag/Drop Compression & Preview ---
+        function handleImageFileSelect(e) {
+            const file = e.target.files?.[0];
+            if (file) processImageFile(file);
+        }
+
+        // Shrinks a picture to at most 1200px wide and returns it as a JPEG.
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = event => {
+                    const img = new Image();
+                    img.onerror = reject;
+                    img.onload = () => {
+                        const maxW = 1200;
+                        let w = img.width, h = img.height;
+                        if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        canvas.toBlob(blob => resolve({ blob, dataUrl }), 'image/jpeg', 0.85);
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Name a dropped file after the question's answer, e.g. "Nauvoo Temple" -> nauvoo-temple.jpg
+        function mediaNameFromForm(file) {
+            const answer = document.getElementById('form-answer-input').value.split(/[\/(]/)[0].trim();
+            return answer || file.name.replace(/\.[^.]+$/, '');
+        }
+
+        async function processImageFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert("Please drop a valid image file (PNG, JPG, WEBP, GIF).");
+                return;
+            }
+            const { blob, dataUrl } = await compressImageFile(file);
+            showImagePreview(dataUrl);
+            const r = await uploadMedia(blob, 'images', mediaNameFromForm(file) + '.jpg', true);
+            // Saved in the images folder when the game server is running; otherwise kept in the question bank.
+            document.getElementById('form-image-url').value = r.path || dataUrl;
+            if (r.error && r.error !== 'offline') alert(r.error);
+        }
+        function showImagePreview(src) {
+            const placeholder = document.getElementById('image-drop-placeholder');
+            const wrapper = document.getElementById('image-preview-wrapper');
+            const previewImg = document.getElementById('form-image-preview');
+            const clearBtn = document.getElementById('btn-clear-image');
+
+            if (src) {
+                previewImg.src = src;
+                placeholder.classList.add('hidden');
+                wrapper.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+            } else {
+                previewImg.src = '';
+                placeholder.classList.remove('hidden');
+                wrapper.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+            }
+        }
+
+        function updateImagePreviewFromUrl() {
+            const url = document.getElementById('form-image-url').value.trim();
+            showImagePreview(url);
+        }
+
+        function clearFormImage() {
+            document.getElementById('form-image-url').value = '';
+            document.getElementById('form-image-file').value = '';
+            showImagePreview('');
+        }
+
+        // --- Audio Drag/Drop & Editor Scrubber ---
+        function handleAudioFileSelect(e) {
+            const file = e.target.files?.[0];
+            if (file) processAudioFile(file);
+        }
+
+        async function processAudioFile(file) {
+            if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg)$/i.test(file.name)) {
+                alert("Please drop a valid audio file (MP3, WAV, M4A, OGG).");
+                return;
+            }
+            currentUploadedAudioName = file.name;
+            const ext = (file.name.match(/\.[^.]+$/) || ['.mp3'])[0].toLowerCase();
+            const r = await uploadMedia(file, 'music', mediaNameFromForm(file) + ext, true);
+            let src = r.path;
+            if (src) {
+                delete audioBlobCache[src];   // a new file may have replaced an old one with this name
+            } else {
+                if (r.error && r.error !== 'offline') { alert(r.error); return; }
+                src = await readFileAsDataUrl(file);   // no server: keep the song inside the question bank
+            }
+            document.getElementById('form-audio-src').value = src;
+            loadEditorAudioPreview(src, r.path ? `Saved as ${r.path}` : file.name);
+        }
+
+        function onAudioUrlTyped() {
+            const src = document.getElementById('form-audio-src').value.trim();
+            currentUploadedAudioName = "";
+            if (src) {
+                loadEditorAudioPreview(src, "Linked Audio URL");
+            } else {
+                clearFormAudio();
+            }
+        }
+
+        function loadEditorAudioPreview(src, labelName) {
+            stopEditorAudio();
+            const previewBox = document.getElementById('audio-editor-preview-box');
+            const labelEl = document.getElementById('audio-dropzone-label');
+            const clearBtn = document.getElementById('btn-clear-audio');
+
+            if (src) {
+                editorPreviewAudio.src = src;
+                previewBox.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+                labelEl.innerHTML = `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> ${labelName || 'Audio Clip Attached'}</span>`;
+            } else {
+                previewBox.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                labelEl.innerHTML = `Drag & drop an MP3 / WAV / M4A file here, or <span class="text-amber-400 underline">browse</span>`;
+            }
+        }
+
+        function toggleEditorAudioPlay() {
+            if (editorSnippetTimer) {
+                clearTimeout(editorSnippetTimer);
+                editorSnippetTimer = null;
+            }
+            const btn = document.getElementById('btn-editor-play-pause');
+            if (editorPreviewAudio.paused) {
+                editorPreviewAudio.play();
+                btn.innerHTML = `<i class="fa-solid fa-pause"></i> Pause`;
+            } else {
+                editorPreviewAudio.pause();
+                btn.innerHTML = `<i class="fa-solid fa-play"></i> Play Full`;
+            }
+        }
+
+        function setStartFromScrubber() {
+            const currentSec = Math.round(editorPreviewAudio.currentTime * 10) / 10;
+            document.getElementById('form-audio-start').value = currentSec;
+        }
+
+        function previewTrimmedSnippet() {
+            stopEditorAudio();
+            const start = parseFloat(document.getElementById('form-audio-start').value) || 0;
+            const dur = parseFloat(document.getElementById('form-audio-duration').value) || 8;
+            editorPreviewAudio.currentTime = start;
+            editorPreviewAudio.play();
+            document.getElementById('btn-editor-play-pause').innerHTML = `<i class="fa-solid fa-pause"></i> Playing Clip...`;
+
+            editorSnippetTimer = setTimeout(() => {
+                stopEditorAudio();
+            }, dur * 1000);
+        }
+
+        function stopEditorAudio() {
+            if (editorSnippetTimer) {
+                clearTimeout(editorSnippetTimer);
+                editorSnippetTimer = null;
+            }
+            editorPreviewAudio.pause();
+            const btn = document.getElementById('btn-editor-play-pause');
+            if (btn) btn.innerHTML = `<i class="fa-solid fa-play"></i> Play Full`;
+        }
+
+        function clearFormAudio() {
+            stopEditorAudio();
+            editorPreviewAudio.src = "";
+            currentUploadedAudioName = "";
+            document.getElementById('form-audio-src').value = '';
+            document.getElementById('form-audio-file').value = '';
+            document.getElementById('audio-editor-preview-box').classList.add('hidden');
+            document.getElementById('btn-clear-audio').classList.add('hidden');
+            document.getElementById('audio-dropzone-label').innerHTML = `Drag & drop an MP3 / WAV / M4A file here, or <span class="text-amber-400 underline">browse</span>`;
+        }
+
+
+        /* ===================================================================
+         * PICTURES & SONGS: save dropped files into the images/ and music/ folders
+         * =================================================================== */
+        const MEDIA_TYPES = {
+            images: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'],
+            music: ['.mp3', '.m4a', '.wav', '.ogg'],
+        };
+        let mediaFiles = { images: [], music: [] };
+        let mediaOnline = false;
+
+        function escMedia(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function mediaExt(name) { return ((name || '').match(/\.[^.\/]+$/) || [''])[0].toLowerCase(); }
+        function mediaBase(name) { return (name || '').split('/').pop().replace(/\.[^.]+$/, '').toLowerCase(); }
+        function mediaSlug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'file'; }
+        function folderForFile(file) {
+            const ext = mediaExt(file.name);
+            return Object.keys(MEDIA_TYPES).find(f => MEDIA_TYPES[f].includes(ext)) || '';
+        }
+
+        async function getUploadKey() {
+            try { const k = sessionStorage.getItem('youthTriviaHostKey'); if (k) return k; } catch (e) {}
+            try {
+                const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
+                return info.hostKey || '';
+            } catch (e) { return ''; }
+        }
+
+        // Sends a file to the game server, which saves it in images/ or music/.
+        // Returns { path } on success, or { error } ('offline' when there is no server to save to).
+        async function uploadMedia(fileOrBlob, folder, fileName, replace) {
+            if (location.protocol === 'file:') return { error: 'offline' };
+            const key = await getUploadKey();
+            if (!key) return { error: 'offline' };
+            try {
+                const q = new URLSearchParams({ key, folder, name: fileName, replace: replace ? '1' : '0' });
+                const r = await fetch('/api/upload?' + q, { method: 'POST', body: fileOrBlob });
+                return await r.json();
+            } catch (e) {
+                return { error: 'offline' };
+            }
+        }
+
+        async function refreshMediaFiles() {
+            if (location.protocol === 'file:') { mediaOnline = false; return; }
+            try {
+                mediaFiles = await (await fetch('/api/media', { cache: 'no-store' })).json();
+                mediaOnline = true;
+            } catch (e) { mediaOnline = false; }
+        }
+
+        function makeDropTarget(el, onFiles, accept) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = accept;
+            input.multiple = !!el.dataset.multiple;
+            input.className = 'hidden';
+            input.onchange = () => { if (input.files.length) onFiles([...input.files]); input.value = ''; };
+            el.appendChild(input);
+            el.addEventListener('click', e => { if (e.target !== input) input.click(); });
+            ['dragenter', 'dragover'].forEach(evt => el.addEventListener(evt, e => {
+                e.preventDefault(); e.stopPropagation(); el.classList.add('dropzone-active');
+            }));
+            ['dragleave', 'drop'].forEach(evt => el.addEventListener(evt, e => {
+                e.preventDefault(); e.stopPropagation(); el.classList.remove('dropzone-active');
+            }));
+            el.addEventListener('drop', e => { const f = [...(e.dataTransfer.files || [])]; if (f.length) onFiles(f); });
+        }
+
+        // What a card's picture or song currently points to, and whether that file exists.
+        function mediaStatus(q) {
+            const src = q.type === 'image' ? q.imageSrc : q.audioSrc;
+            const folder = q.type === 'image' ? 'images' : 'music';
+            if (!src) return { label: q.type === 'audio' ? 'No song yet (plays a piano tune)' : 'No picture yet', ok: false };
+            if (src.startsWith('data:')) return { label: 'Saved inside the question bank', ok: true };
+            if (/^https?:/i.test(src)) return { label: 'Web link', ok: true };
+            if (src.startsWith(folder + '/')) {
+                if (!mediaOnline) return { label: src, ok: null };
+                const found = folder === 'images'
+                    ? mediaFiles.images.find(f => mediaBase(f) === mediaBase(src))
+                    : mediaFiles.music.find(f => f.toLowerCase() === src.split('/').pop().toLowerCase());
+                return found ? { label: `${folder}/${found}`, ok: true } : { label: `${src} (file missing)`, ok: false };
+            }
+            return { label: src, ok: null };
+        }
+
+        function renderMediaModal() {
+            document.getElementById('media-offline-note').classList.toggle('hidden', mediaOnline);
+
+            const list = document.getElementById('media-card-list');
+            list.innerHTML = '';
+            let count = 0;
+            TRIVIA_DATA.forEach((cat, cIdx) => (cat.questions || []).forEach((q, rIdx) => {
+                if (!q || (q.type !== 'image' && q.type !== 'audio')) return;
+                count++;
+                const st = mediaStatus(q);
+                const icon = q.type === 'image' ? 'fa-image text-sky-400' : 'fa-music text-amber-400';
+                const badge = st.ok === true ? '<span class="text-emerald-400"><i class="fa-solid fa-circle-check"></i> Ready</span>'
+                    : st.ok === false ? '<span class="text-rose-400"><i class="fa-solid fa-circle-exclamation"></i> Needs a file</span>'
+                    : '<span class="text-slate-500">?</span>';
+                const row = document.createElement('div');
+                row.className = 'media-drop flex items-center justify-between gap-3 bg-slate-950 border-2 border-dashed border-slate-800 hover:border-sky-500/60 rounded-xl p-3 cursor-pointer transition';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i class="fa-solid ${icon} text-lg w-5 text-center"></i>
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-white truncate">${escMedia(q.songTitle || q.answer)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${escMedia(cat.category)} · ${q.points || (rIdx + 1) * 100} pts · <span class="font-mono">${escMedia(st.label)}</span></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0 text-xs font-bold">
+                        ${badge}
+                        <span class="text-slate-400 font-semibold hidden sm:inline">Drop ${q.type === 'image' ? 'picture' : 'song'} here</span>
+                    </div>
+                    <div class="media-row-status hidden"></div>`;
+                makeDropTarget(row, files => replaceCardMedia(cIdx, rIdx, files[0], row),
+                    q.type === 'image' ? 'image/*' : 'audio/*,.mp3,.m4a,.wav,.ogg');
+                list.appendChild(row);
+            }));
+            if (!count) list.innerHTML = '<div class="text-xs text-slate-500 italic text-center py-4">No picture or song cards on the board yet. Add one in the Question Bank (type: Audio Snippet or Image Landmark).</div>';
+
+            ['music', 'images'].forEach(folder => {
+                const el = document.getElementById('media-folder-' + folder);
+                if (!mediaOnline) { el.innerHTML = '<div class="text-slate-500 italic font-sans">Start the game server to see this folder.</div>'; return; }
+                el.innerHTML = mediaFiles[folder].length
+                    ? mediaFiles[folder].map(f => `<div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 truncate">${escMedia(f)}</div>`).join('')
+                    : '<div class="text-slate-500 italic font-sans">Empty</div>';
+            });
+        }
+
+        async function replaceCardMedia(cIdx, rIdx, file, row) {
+            const q = TRIVIA_DATA[cIdx].questions[rIdx];
+            const folder = q.type === 'image' ? 'images' : 'music';
+            if (folderForFile(file) !== folder) {
+                alert(folder === 'images' ? 'This card needs a picture (JPG, PNG, WEBP or GIF).' : 'This card needs a song (MP3, M4A, WAV or OGG).');
+                return;
+            }
+            row.classList.add('opacity-50');
+            const oldSrc = folder === 'images' ? q.imageSrc : q.audioSrc;
+            // Keep the card's existing file name when it has one, so the new file simply replaces it.
+            const base = oldSrc && oldSrc.startsWith(folder + '/') ? mediaBase(oldSrc) : mediaSlug((q.songTitle || q.answer).split(/[\/(]/)[0]);
+
+            let r, fallback = '';
+            if (folder === 'images') {
+                const { blob, dataUrl } = await compressImageFile(file);
+                fallback = dataUrl;
+                r = await uploadMedia(blob, 'images', base + '.jpg', true);
+            } else {
+                r = await uploadMedia(file, 'music', base + mediaExt(file.name), true);
+            }
+            if (r.error && r.error !== 'offline') { row.classList.remove('opacity-50'); alert(r.error); return; }
+            let src = r.path;
+            if (!src) src = fallback || await readFileAsDataUrl(file);   // no server: keep it in the question bank
+
+            if (folder === 'images') { q.imageSrc = src; }
+            else { q.audioSrc = src; delete audioBlobCache[src]; }
+            saveLocalState();
+            syncBoardToLibrary();
+            initKeyContent();
+            await refreshMediaFiles();
+            renderMediaModal();
+        }
+
+        async function addMediaFiles(files) {
+            const status = document.getElementById('media-general-status');
+            const saved = [], problems = [];
+            for (const file of files) {
+                const folder = folderForFile(file);
+                if (!folder) { problems.push(`${file.name}: not a song or picture`); continue; }
+                const r = await uploadMedia(file, folder, file.name, false);
+                if (r.path) saved.push(r.path);
+                else problems.push(r.error === 'offline' ? `${file.name}: start the game server to save files` : `${file.name}: ${r.error}`);
+            }
+            status.innerHTML = (saved.length ? `<span class="text-emerald-400"><i class="fa-solid fa-circle-check"></i> Saved ${saved.map(escMedia).join(', ')}</span> ` : '')
+                + (problems.length ? `<span class="text-rose-400">${problems.map(escMedia).join(' · ')}</span>` : '');
+            await refreshMediaFiles();
+            renderMediaModal();
+        }
+
+        async function openMediaModal() {
+            document.getElementById('modal-media').classList.remove('hidden');
+            document.getElementById('media-general-status').innerHTML = '';
+            await refreshMediaFiles();
+            renderMediaModal();
+        }
+
+        function closeMediaModal() {
+            document.getElementById('modal-media').classList.add('hidden');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const general = document.getElementById('media-general-drop');
+            general.dataset.multiple = '1';
+            makeDropTarget(general, addMediaFiles, 'image/*,audio/*,.mp3,.m4a,.wav,.ogg');
+        });
+
+        /* ===================================================================
+         * 8. QUESTION EDIT / ADD FORM MODAL
+         * =================================================================== */
+        function openQuestionFormModal(cIdx = null, rIdx = null) {
+            stopEditorAudio();
+            const formCatSelect = document.getElementById('form-cat-select');
+            formCatSelect.innerHTML = '';
+            TRIVIA_DATA.forEach((cat, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.innerText = cat.category;
+                formCatSelect.appendChild(opt);
+            });
+
+            document.getElementById('form-q-cat-idx').value = cIdx !== null ? cIdx : '';
+            document.getElementById('form-q-row-idx').value = rIdx !== null ? rIdx : '';
+
+            if (cIdx !== null && rIdx !== null && TRIVIA_DATA[cIdx]?.questions[rIdx]) {
+                const q = TRIVIA_DATA[cIdx].questions[rIdx];
+                document.getElementById('form-modal-title').innerHTML = `<i class="fa-solid fa-pen text-amber-400"></i> Edit Question`;
+                formCatSelect.value = cIdx;
+                document.getElementById('form-points-select').value = q.points || ((rIdx + 1) * 100);
+                document.getElementById('form-type-select').value = q.type || 'text';
+                document.getElementById('form-clue-input').value = q.clue || '';
+                document.getElementById('form-answer-input').value = q.answer || '';
+                document.getElementById('form-ref-input').value = q.ref || '';
+                
+                // Audio fields
+                document.getElementById('form-audio-start').value = q.startTime ?? 10;
+                document.getElementById('form-audio-duration').value = q.duration || 8;
+                document.getElementById('form-audio-src').value = q.audioSrc || '';
+                currentUploadedAudioName = q.audioName || '';
+                if (q.audioSrc) {
+                    loadEditorAudioPreview(q.audioSrc, q.audioName || 'Attached Audio Clip');
+                } else {
+                    clearFormAudio();
+                }
+
+                // Image fields
+                document.getElementById('form-image-url').value = q.imageSrc || '';
+                showImagePreview(q.imageSrc || '');
+            } else {
+                document.getElementById('form-modal-title').innerHTML = `<i class="fa-solid fa-plus text-amber-400"></i> Add New Question`;
+                document.getElementById('form-type-select').value = 'text';
+                document.getElementById('form-clue-input').value = '';
+                document.getElementById('form-answer-input').value = '';
+                document.getElementById('form-ref-input').value = '';
+                document.getElementById('form-audio-start').value = 10;
+                document.getElementById('form-audio-duration').value = 8;
+                clearFormAudio();
+                clearFormImage();
+            }
+
+            toggleFormTypeFields();
+            document.getElementById('modal-question-form').classList.remove('hidden');
+        }
+
+        function closeQuestionFormModal() {
+            stopEditorAudio();
+            document.getElementById('modal-question-form').classList.add('hidden');
+        }
+
+        function toggleFormTypeFields() {
+            const type = document.getElementById('form-type-select').value;
+            const audioBox = document.getElementById('form-field-audio');
+            const imgBox = document.getElementById('form-field-image');
+
+            if (type === 'audio') {
+                audioBox.classList.remove('hidden');
+                imgBox.classList.add('hidden');
+            } else if (type === 'image') {
+                imgBox.classList.remove('hidden');
+                audioBox.classList.add('hidden');
+            } else {
+                audioBox.classList.add('hidden');
+                imgBox.classList.add('hidden');
+            }
+        }
+
+        function handleSaveQuestionForm(e) {
+            e.preventDefault();
+            stopEditorAudio();
+
+            const origCIdx = document.getElementById('form-q-cat-idx').value;
+            const origRIdx = document.getElementById('form-q-row-idx').value;
+
+            const newCIdx = parseInt(document.getElementById('form-cat-select').value);
+            const points = parseInt(document.getElementById('form-points-select').value);
+            const type = document.getElementById('form-type-select').value;
+            const clueText = document.getElementById('form-clue-input').value.trim();
+            const answerText = document.getElementById('form-answer-input').value.trim();
+
+            const targetRow = (points / 100) - 1;
+
+            const newQuestionObj = {
+                points: points,
+                type: type,
+                clue: clueText,
+                answer: answerText
+            };
+            const refText = document.getElementById('form-ref-input').value.trim();
+            if (refText) newQuestionObj.ref = refText;
+
+            if (type === 'audio') {
+                newQuestionObj.startTime = parseFloat(document.getElementById('form-audio-start').value) || 0;
+                newQuestionObj.duration = parseInt(document.getElementById('form-audio-duration').value) || 8;
+                newQuestionObj.audioSrc = document.getElementById('form-audio-src').value.trim();
+                newQuestionObj.audioName = currentUploadedAudioName;
+                newQuestionObj.synthNotes = [261, 293, 329, 392, 440];
+            } else if (type === 'image') {
+                newQuestionObj.imageSrc = document.getElementById('form-image-url').value.trim() || 'https://placehold.co/600x400/0369a1/ffffff?text=Visual+Clue';
+            }
+
+            // Clear old slot if moved to a different category or point row
+            if (origCIdx !== '' && origRIdx !== '') {
+                const oC = parseInt(origCIdx);
+                const oR = parseInt(origRIdx);
+                if (oC !== newCIdx || oR !== targetRow) {
+                    TRIVIA_DATA[oC].questions[oR] = {
+                        points: (oR + 1) * 100,
+                        type: "text",
+                        clue: "[Empty Question Slot]", empty: true,
+                        answer: "N/A"
+                    };
+                }
+            }
+
+            TRIVIA_DATA[newCIdx].questions[targetRow] = newQuestionObj;
+
+            const clueKey = `cat${newCIdx}_q${targetRow}`;
+            state.completedClues.delete(clueKey);
+
+            saveLocalState();
+            syncBoardToLibrary();
+            initBoard();
+            initKeyContent();
+            renderBankQuestionList();
+            closeQuestionFormModal();
+        }
+
+        function deleteQuestion(cIdx, rIdx) {
+            if (TRIVIA_DATA[cIdx] && TRIVIA_DATA[cIdx].questions[rIdx]) {
+                TRIVIA_DATA[cIdx].questions[rIdx] = {
+                    points: (rIdx + 1) * 100,
+                    type: "text",
+                    clue: "[Empty Question Slot]", empty: true,
+                    answer: "N/A"
+                };
+
+                const clueKey = `cat${cIdx}_q${rIdx}`;
+                state.completedClues.delete(clueKey);
+
+                saveLocalState();
+                syncBoardToLibrary();
+                initBoard();
+                initKeyContent();
+                renderBankQuestionList();
+            }
+        }
+
+        /* ===================================================================
+         * 9. EXPORT / IMPORT JSON QUESTION BANK LOGIC
+         * =================================================================== */
+        function exportQuestionsJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(TRIVIA_DATA, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `LDS_Youth_Trivia_Questions_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importQuestionsJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    const valid = Array.isArray(importedData) && importedData.length > 0 &&
+                        importedData.every(c => c && typeof c.category === 'string' && Array.isArray(c.questions));
+                    if (valid) {
+                        TRIVIA_DATA = importedData;
+                        state.completedClues.clear();
+                        localStorage.setItem('youth_trivia_board_sig', setupSignature());
+                        startFreshBoard();
+                        saveLocalState();
+                        initBoard();
+                        initKeyContent();
+                        initBankCategoryFilter();
+                        renderBankQuestionList();
+                    } else {
+                        alert("Invalid JSON format. Expected an array of trivia categories.");
+                    }
+                } catch(err) {
+                    alert("Error parsing JSON file. Please verify file structure.");
+                }
+                e.target.value = '';   // so the same file can be imported again
+            };
+            reader.readAsText(file);
+        }
+
+        // A different set of questions is now on the board: clear the server's used squares and
+        // scores (they belong to the old board) and hide the Daily Doubles again.
+        function startFreshBoard() {
+            if (window.LiveHost && LiveHost.resetBoard) LiveHost.resetBoard();
+            pickDailyDoubles(true);
+        }
+
+        // Deleted questions stay in their slot as a placeholder so the other rows keep their place.
+        function isEmptySlot(q) {
+            return !q || q.empty === true || q.clue === '[Empty Question Slot]';
+        }
+
+        function restoreDefaultTriviaDataset() {
+            if (!confirm('Put every question back to the original? Your edits to questions will be lost.')) return;
+            QUESTION_LIBRARY = JSON.parse(JSON.stringify(FULL_DEFAULT_LIBRARY));
+            localStorage.removeItem('youth_trivia_library');
+            TRIVIA_DATA = buildBoardFromSetup();
+            localStorage.setItem('youth_trivia_board_sig', setupSignature());
+            state.completedClues.clear();
+            startFreshBoard();
+            saveLocalState();
+            initBoard();
+            initKeyContent();
+            initBankCategoryFilter();
+            renderBankQuestionList();
+        }
+
+        /* ===================================================================
+         * 10. MASTER ANSWER KEY MODAL
+         * =================================================================== */
+        function initKeyContent() {
+            const keyEl = document.getElementById('key-content-area');
+            keyEl.innerHTML = '';
+
+            TRIVIA_DATA.forEach(cat => {
+                const section = document.createElement('div');
+                section.className = "bg-slate-950 p-3 rounded-2xl border border-slate-800 space-y-2";
+                
+                let questionsHtml = cat.questions.filter(q => !isEmptySlot(q)).map(q => `
+                    <div class="flex justify-between border-b border-slate-800/60 pb-1 pt-1">
+                        <span class="font-bold text-amber-400 w-12">${q.points}pts</span>
+                        <span class="text-slate-300 flex-grow pr-2">${q.clue}</span>
+                        <span class="font-extrabold text-emerald-400 text-right">${q.answer}${q.ref ? `<span class="block text-[10px] font-semibold text-slate-500">${q.ref}</span>` : ''}</span>
+                    </div>
+                `).join('');
+
+                section.innerHTML = `
+                    <h4 class="font-black text-church-500 uppercase tracking-wider">${cat.category}</h4>
+                    <div class="space-y-1">${questionsHtml}</div>
+                `;
+                keyEl.appendChild(section);
+            });
+        }
+
+        function openKeyModal() {
+            document.getElementById('modal-key').classList.remove('hidden');
+        }
+
+        function closeKeyModal() {
+            document.getElementById('modal-key').classList.add('hidden');
+        }
+    </script>
+    <!-- Live mode: phones join through the game server (server.js) -->
+    <script src="live-common.js"></script>
+    <script src="host-live.js"></script>
+</body>
+</html>

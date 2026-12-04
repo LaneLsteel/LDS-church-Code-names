@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scripture Stand-Off - Youth Game Hub</title>
+<link rel="stylesheet" href="stand-off.css">
+<script src="vendor/qrcode.min.js"></script>
+<style>
+    :root { --gold: #fbbf24; --amber: #f59e0b; --text: #fdf2e9; --muted: #d6b9a3; --line: rgba(255,255,255,.13); --panel: rgba(255,255,255,.06); }
+    * { box-sizing: border-box; }
+    html { background: #120604; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: radial-gradient(circle at 50% -10%, #4a1a0c 0%, #1f0a05 55%, #120604 100%) fixed; }
+    button { font: inherit; cursor: pointer; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1250px; margin: 0 auto; padding: 18px 20px 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .logo { font-size: 2rem; font-weight: 900; color: var(--gold); text-shadow: 0 0 22px rgba(251,191,36,.35); margin: 0; text-align: center; letter-spacing: 1px; }
+    .logo small { display: block; font-size: .7rem; letter-spacing: 5px; color: var(--muted); text-shadow: none; }
+    .btn { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: .9rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: rgba(255,255,255,.15); }
+    .btn.gold { background: var(--amber); color: #2a1203; border-color: var(--amber); }
+    .btn.big { padding: 13px 22px; font-size: 1.1rem; border-radius: 12px; }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .btn.pulse { animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(245,158,11,.25); } }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--gold); }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .chip { border: 2px solid #7c4a2a; background: #2a120a; color: var(--text); padding: 9px 16px; border-radius: 999px; font-weight: 700; }
+    .chip.on { border-color: var(--gold); background: rgba(251,191,36,.15); color: var(--gold); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .qr-box { background: #fff; padding: 14px; border-radius: 14px; display: inline-block; }
+    .namechip { display: inline-block; padding: 7px 13px; border-radius: 999px; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.4); margin: 4px; font-weight: 700; }
+    .namechip.done { background: rgba(34,197,94,.2); border-color: rgba(34,197,94,.6); }
+    .namechip.off { opacity: .45; }
+    .stage { display: grid; grid-template-columns: 1fr 280px; gap: 16px; margin-top: 16px; }
+    @media (max-width: 960px) { .stage { grid-template-columns: 1fr; } }
+    .lb .p { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 9px; background: rgba(0,0,0,.25); margin-bottom: 5px; font-weight: 700; }
+    .lb .p b { color: var(--gold); }
+    .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 16px; }
+    .result { animation: flip .5s ease both; }
+    .result .who { display: flex; justify-content: space-between; align-items: center; font-weight: 900; margin-bottom: 6px; font-size: 1.05rem; }
+    .result .place { background: rgba(255,255,255,.12); border-radius: 999px; padding: 2px 10px; }
+    .result.first .place { background: var(--gold); color: #2a1203; }
+    .result .math { background: rgba(0,0,0,.35); border-radius: 12px; padding: 8px 10px; margin-top: 8px; }
+    .result .math div { display: flex; justify-content: space-between; font-size: .9rem; padding: 1px 0; }
+    .result .math .tot { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; font-weight: 900; font-size: 1.15rem; color: var(--gold); }
+    .result .pts { text-align: center; font-weight: 900; margin-top: 6px; color: #86efac; }
+    @keyframes flip { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    .controls { margin-top: 16px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid var(--line); text-align: center; }
+    .controls .say { font-weight: 800; margin-bottom: 10px; font-size: 1.1rem; }
+    .controls .row { justify-content: center; }
+    .overlay { position: fixed; inset: 0; background: rgba(15,4,2,.93); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+    .overlay .box { text-align: center; max-width: 560px; width: 100%; }
+    .overlay h1 { font-size: 3rem; margin: 0 0 10px; color: var(--gold); }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; max-height: 60vh; overflow-y: auto; padding: 4px; }
+</style>
+</head>
+<body>
+
+<section id="screen-setup">
+    <div class="wrap">
+        <div class="topbar">
+            <a class="btn" href="index.html">🏠 Hub</a>
+            <h1 class="logo">⚔️ SCRIPTURE STAND-OFF<small>PLAY THE RIGHT HERO FOR THE CHALLENGE</small></h1>
+            <span style="width:72px"></span>
+        </div>
+        <div id="resume" class="panel hidden" style="margin-top:16px; border-color: var(--gold)">
+            <div class="row" style="justify-content:space-between"><div><b>A game is in progress.</b> <span class="muted" id="resume-text"></span></div>
+            <div class="row"><button class="btn gold" onclick="resume()">▶ Keep playing</button><button class="btn" onclick="closeGame()">End it</button></div></div>
+        </div>
+        <div class="grid2">
+            <div class="panel">
+                <h2>How it works</h2>
+                <ol class="muted" style="line-height:1.6; padding-left:20px; margin:0">
+                    <li>Everyone joins on their phone and gets a <b style="color:var(--text)">secret, random hand</b> of scripture heroes.</li>
+                    <li>Each round a <b style="color:var(--text)">Challenge</b> appears. It says which virtues count: Faith, Courage, Wisdom or Charity.</li>
+                    <li>Everyone secretly plays one card. <b style="color:var(--text)">Each card can only be used once</b>, so think about saving your best cards!</li>
+                    <li>Abilities and weaknesses can change everything. Then the cards are revealed.</li>
+                    <li>You score <b style="color:var(--text)">1 point for every player your card beats</b>.</li>
+                </ol>
+            </div>
+            <div class="panel">
+                <h2>Game length</h2>
+                <div class="muted">Rounds</div>
+                <div class="row" style="margin-top:6px" id="round-chips"></div>
+                <div class="muted" style="margin-top:14px">Extra cards in each hand (more choices to save for later)</div>
+                <div class="row" style="margin-top:6px" id="extra-chips"></div>
+                <p class="muted" id="hand-text" style="margin-bottom:0"></p>
+            </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+            <h2>Card gallery</h2>
+            <p class="muted" style="margin-top:0">There are <b id="card-count"></b> hero cards and <b id="ch-count"></b> challenges. Here are a few:</p>
+            <div class="gallery" id="gallery"></div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+            <div class="row" style="justify-content:space-between"><div class="muted">Everyone needs a phone on the same Wi-Fi as this computer.</div><button class="btn gold big" onclick="openLobby()">▶ OPEN THE GAME</button></div>
+        </div>
+    </div>
+</section>
+
+<section id="screen-lobby" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <button class="btn" onclick="toSetup()">⬅ Setup</button>
+            <h1 class="logo">⚔️ STAND-OFF<small>JOIN ON YOUR PHONE</small></h1>
+            <span style="width:80px"></span>
+        </div>
+        <div class="grid2">
+            <div class="panel" style="text-align:center">
+                <h2>Scan to join</h2>
+                <div class="qr-box"><div id="qr"></div></div>
+                <div id="join-url" style="margin-top:10px; font-weight:800; font-size:1.15rem; word-break:break-all"></div>
+            </div>
+            <div class="panel">
+                <h2><span id="lobby-count">0</span> players joined</h2>
+                <div id="lobby-names" style="min-height:120px"></div>
+                <div class="row" style="justify-content:flex-end; margin-top:14px"><button class="btn gold big" id="deal-btn" onclick="deal()">🃏 Deal the cards</button></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="screen-game" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="toSetup()">⚙️ Setup</button></div>
+            <h1 class="logo" style="font-size:1.5rem">⚔️ STAND-OFF <span class="muted" style="font-size:1rem" id="g-round"></span></h1>
+            <div class="row"><button class="btn" onclick="showJoin()">📱 Join code</button><button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button></div>
+        </div>
+        <div class="stage">
+            <div>
+                <div id="g-challenge"></div>
+                <div id="g-main"></div>
+            </div>
+            <div class="panel lb"><h2>🏅 Scores</h2><div id="g-lb"></div></div>
+        </div>
+        <div class="controls"><div class="say" id="g-say"></div><div class="row" id="g-btns"></div></div>
+    </div>
+</section>
+
+<div id="final" class="overlay hidden"><div class="box"><div style="font-size:4rem">🏆</div><h1>FINAL SCORES</h1><div class="lb" id="final-lb" style="text-align:left"></div>
+    <div class="row" style="justify-content:center; margin-top:18px"><button class="btn gold big" onclick="playAgain()">Play again</button><button class="btn big" onclick="$('final').classList.add('hidden')">Close</button><a class="btn big" href="index.html">🏠 Hub</a></div></div></div>
+<div id="joinpop" class="overlay hidden" onclick="this.classList.add('hidden')"><div class="box"><div class="qr-box"><div id="qr2"></div></div><div id="join-url2" style="margin-top:10px; font-weight:800; font-size:1.2rem"></div><p class="muted">Late players can join any time. Tap to close.</p></div></div>
+
+<script src="stand-off-cards.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const cardById = id => SO_CARDS.find(c => c.id === id);
+let setup = Object.assign({ rounds: 5, extra: 2 }, load('standoff_setup', {}));
+let hostKey = '', origin = '', st = null, timer = null;
+
+let actx = null;
+function tone(f, start, dur, type = 'triangle', vol = .16) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .05); } catch (e) {} }
+const sfx = { reveal() { [330, 392, 523, 659].forEach((f, i) => tone(f, i * .1, .4)); }, deal() { [200, 260, 320].forEach((f, i) => tone(f, i * .07, .15, 'square', .06)); } };
+
+function show(id) { ['screen-setup', 'screen-lobby', 'screen-game'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+
+/* ---------- setup ---------- */
+function renderSetup() {
+    $('round-chips').innerHTML = [3, 4, 5, 6, 8].map(n => `<button class="chip ${setup.rounds === n ? 'on' : ''}" onclick="setup.rounds=${n}; save('standoff_setup', setup); renderSetup()">${n}</button>`).join('');
+    $('extra-chips').innerHTML = [1, 2, 3, 4].map(n => `<button class="chip ${setup.extra === n ? 'on' : ''}" onclick="setup.extra=${n}; save('standoff_setup', setup); renderSetup()">+${n}</button>`).join('');
+    $('hand-text').textContent = `Each player gets ${setup.rounds + setup.extra} cards for ${setup.rounds} rounds, so ${setup.extra} card${setup.extra === 1 ? '' : 's'} won't get played.`;
+    $('card-count').textContent = SO_CARDS.length; $('ch-count').textContent = SO_CHALLENGES.length;
+    if (!$('gallery').innerHTML) $('gallery').innerHTML = SO_CARDS.slice().sort(() => Math.random() - .5).slice(0, 6).map(c => soCardHtml(c)).join('');
+}
+
+async function connect() {
+    try {
+        const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
+        hostKey = info.hostKey || '';
+        origin = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ? (info.publicUrl || (info.lanUrls && info.lanUrls[0]) || location.origin) : location.origin;
+        return hostKey ? 'ok' : 'nokey';
+    } catch (e) { return 'offline'; }
+}
+async function hostAct(action, extra) {
+    const r = await fetch('/api/standoff/host', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: hostKey, action }, extra || {})) });
+    const out = await r.json();
+    if (out.error) { alert(out.error); return null; }
+    st = out; render(); return out;
+}
+async function poll() { try { st = await (await fetch('/api/standoff?key=' + encodeURIComponent(hostKey), { cache: 'no-store' })).json(); render(); } catch (e) {} }
+function startPoll() { clearInterval(timer); timer = setInterval(poll, 1000); }
+
+function needServer(status) {
+    alert(status === 'offline'
+        ? 'Stand-Off needs the game server for the phones. Close this page, double-click Start Game Hub.bat in the game folder, and open Stand-Off from the page it opens.'
+        : 'Open Stand-Off on the computer running the game (localhost:8080) to host it.');
+}
+
+async function openLobby() {
+    const s = await connect();
+    if (s !== 'ok') return needServer(s);
+    if (st && st.phase !== 'idle' && st.phase !== 'over' && !confirm('Start a new game? The one in progress will end.')) return;
+    await hostAct('open');
+    drawQR('qr', 'join-url');
+    show('screen-lobby'); startPoll();
+}
+function drawQR(el, urlEl) {
+    const url = origin + '/stand-off-play.html';
+    $(urlEl).textContent = url; $(el).innerHTML = '';
+    if (typeof QRCode !== 'undefined') new QRCode($(el), { text: url, width: 250, height: 250, correctLevel: QRCode.CorrectLevel.M });
+    else $(el).innerHTML = '<div style="color:#333;padding:20px">QR code needs internet.<br>Type the address below.</div>';
+}
+function showJoin() { drawQR('qr2', 'join-url2'); $('joinpop').classList.remove('hidden'); }
+async function deal() { sfx.deal(); await hostAct('start', { rounds: setup.rounds, handSize: setup.rounds + setup.extra }); show('screen-game'); }
+function toSetup() { show('screen-setup'); renderSetup(); renderResume(); }
+function renderResume() {
+    const on = st && ['lobby', 'choose', 'reveal'].includes(st.phase);
+    $('resume').classList.toggle('hidden', !on);
+    if (on) $('resume-text').textContent = st.phase === 'lobby' ? `${st.players.length} players in the lobby` : `Round ${st.round} of ${st.rounds} · ${st.players.length} players`;
+}
+async function resume() { if (st.phase === 'lobby') { drawQR('qr', 'join-url'); show('screen-lobby'); } else show('screen-game'); render(); startPoll(); }
+async function closeGame() { if (confirm('End the game in progress?')) { await hostAct('close'); renderResume(); } }
+function playAgain() { $('final').classList.add('hidden'); openLobby(); }
+function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+
+/* ---------- game ---------- */
+let shownReveal = '', finalShown = '';
+function render() {
+    if (!st) return;
+    if (!$('screen-lobby').classList.contains('hidden')) {
+        $('lobby-count').textContent = st.players.length;
+        $('lobby-names').innerHTML = st.players.length ? st.players.map(p => `<span class="namechip ${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('') : '<p class="muted">Waiting for people to scan the code…</p>';
+        $('deal-btn').disabled = !st.players.length;
+        return;
+    }
+    if ($('screen-game').classList.contains('hidden')) return;
+    $('g-lb').innerHTML = st.players.map((p, i) => `<div class="p"><span>${i + 1}. ${esc(p.name)}</span><b>${p.score}</b></div>`).join('');
+    $('g-round').textContent = st.rounds ? `· Round ${st.round} of ${st.rounds}` : '';
+    $('g-challenge').innerHTML = st.challenge ? soChallengeHtml(st.challenge) : '';
+    if (st.phase === 'choose') {
+        shownReveal = '';
+        const played = st.players.filter(p => p.played).length, all = st.players.filter(p => p.online || p.played).length;
+        $('g-main').innerHTML = `<div class="panel" style="margin-top:16px; text-align:center"><h2>Choose your card on your phone!</h2>
+            ${st.players.map(p => `<span class="namechip ${p.played ? 'done' : ''} ${p.online || p.played ? '' : 'off'}">${p.played ? '✓' : '⏳'} ${esc(p.name)}</span>`).join('')}</div>`;
+        const everyone = played > 0 && played >= all;
+        $('g-say').textContent = everyone ? 'Everyone has played!' : `${played} of ${st.players.length} have played.`;
+        $('g-btns').innerHTML = `<button class="btn gold big ${everyone ? 'pulse' : ''}" onclick="sfx.reveal(); hostAct('reveal')" ${played ? '' : 'disabled'}>⚔️ Reveal the cards</button>`;
+    } else if (st.phase === 'reveal') {
+        const key = st.round + ':' + (st.results || []).length;
+        if (key !== shownReveal) {
+            shownReveal = key;
+            $('g-main').innerHTML = '<div class="results">' + (st.results || []).map((r, i) => `
+                <div class="result ${r.place === 1 ? 'first' : ''}" style="animation-delay:${i * .15}s">
+                    <div class="who"><span>${r.place === 1 ? '👑 ' : ''}${esc(r.name)}</span><span class="place">#${r.place}</span></div>
+                    ${soCardHtml(cardById(r.card))}
+                    <div class="math">${r.lines.map(l => `<div><span>${esc(l.text)}</span><b>${l.n > 0 && l.text.startsWith('✨') ? '+' : ''}${l.n}</b></div>`).join('')}<div class="tot"><span>Power</span><span>${r.total}</span></div></div>
+                    <div class="pts">+${r.points} point${r.points === 1 ? '' : 's'}</div>
+                </div>`).join('') + '</div>';
+        }
+        const w = (st.results || []).filter(r => r.place === 1);
+        $('g-say').textContent = w.length ? (w.length > 1 ? `Tie for first: ${w.map(x => x.name).join(' & ')}!` : `${w[0].name} wins the round with ${cardById(w[0].card).name}!`) : 'Nobody played this round.';
+        $('g-btns').innerHTML = `<button class="btn gold big" onclick="hostAct('next')">${st.round >= st.rounds ? '🏆 Final scores' : 'Next challenge ▶'}</button>`;
+    } else if (st.phase === 'over') {
+        $('g-main').innerHTML = '';
+        $('g-say').textContent = 'Game over!';
+        $('g-btns').innerHTML = `<button class="btn gold big" onclick="showFinal()">🏆 Final scores</button><button class="btn big" onclick="playAgain()">Play again</button>`;
+        if (finalShown !== st.id) { finalShown = st.id; showFinal(); }
+    }
+}
+function showFinal() {
+    const medal = ['🥇', '🥈', '🥉'];
+    $('final-lb').innerHTML = st.players.map((p, i) => `<div class="p" style="font-size:1.15rem"><span>${medal[i] || (i + 1) + '.'} ${esc(p.name)}</span><b>${p.score}</b></div>`).join('');
+    $('final').classList.remove('hidden'); sfx.reveal();
+}
+
+/* ---------- start ---------- */
+(async function () {
+    renderSetup();
+    if ((await connect()) === 'ok') {
+        await poll();
+        renderResume();
+    }
+})();
+</script>
+</body>
+</html>

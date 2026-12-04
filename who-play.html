@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Am I?</title>
+<style>
+    * { box-sizing: border-box; }
+    html { background: #04121c; }
+    body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #e2f3f8;
+           background: radial-gradient(circle at top, #0f3a4f 0%, #071c2a 55%, #04121c 100%); }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { margin: 0; text-align: center; font-size: 2.1rem; color: #5eead4; text-shadow: 0 0 18px rgba(94,234,212,.35); }
+    .sub { text-align: center; color: #94b8c4; margin: 2px 0 18px; font-size: .95rem; }
+    .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .center { text-align: center; }
+    .big { font-size: 3rem; margin-bottom: 4px; }
+    .muted { color: #94b8c4; font-size: .92rem; }
+    input { width: 100%; padding: 14px; font-size: 1.1rem; border-radius: 12px; border: 2px solid #2b5d70; background: #0b2736; color: #fff; outline: none; }
+    input:focus { border-color: #5eead4; }
+    button { width: 100%; padding: 15px; font-size: 1.15rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; background: #2dd4bf; color: #042f2e; margin-top: 10px; }
+    button:disabled { opacity: .45; }
+    .err { color: #fca5a5; text-align: center; margin-top: 8px; min-height: 1.2em; }
+    .top { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: #94b8c4; margin-bottom: 10px; }
+    .worth { background: #fbbf24; color: #1c1300; font-weight: 900; border-radius: 999px; padding: 4px 12px; font-size: .85rem; }
+    .clue { padding: 11px 13px; border-radius: 12px; background: rgba(0,0,0,.25); margin-bottom: 8px; line-height: 1.4; }
+    .clue.new { background: rgba(45,212,191,.15); border: 1px solid rgba(45,212,191,.5); font-weight: 700; }
+    .clue b { color: #5eead4; margin-right: 6px; }
+    .good { background: rgba(34,197,94,.18); border: 1px solid rgba(34,197,94,.55); }
+    .bad { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.5); }
+    .answer { font-size: 2rem; font-weight: 900; color: #fbbf24; }
+    .score { font-size: 1.1rem; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>WHO AM I?</h1>
+    <div class="sub" id="sub">Guess the scripture person from the clues</div>
+    <div id="app"><div class="card center muted">Connecting…</div></div>
+</div>
+<script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let pid = '', savedName = '';
+    try { pid = localStorage.getItem('whoPid') || ''; savedName = localStorage.getItem('whoName') || ''; } catch (e) {}
+    if (!pid) { pid = 'h' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem('whoPid', pid); } catch (e) {} }
+
+    let s = null, shown = '', flash = '';
+
+    async function poll() {
+        try { s = await (await fetch('/api/who?pid=' + encodeURIComponent(pid), { cache: 'no-store' })).json(); }
+        catch (e) { s = { offline: true }; }
+        render();
+    }
+    async function act(body) {
+        const r = await fetch('/api/who/player', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ pid }, body)) });
+        return r.json();
+    }
+
+    function render() {
+        const m = s.mine || {}, me = s.me;
+        const key = s.offline ? 'off' : !me ? 'join:' + s.phase : [s.id, s.phase, s.round, s.clueIdx, m.correct, m.wrongNow, me.score, me.rank].join('|');
+        if (key === shown) return;
+        shown = key;
+        // Keep a half-typed guess when a new clue arrives.
+        const typed = $('guess') ? $('guess').value : '', hadFocus = document.activeElement && document.activeElement.id === 'guess';
+        const app = $('app');
+        $('sub').textContent = me ? `Playing as ${me.name}` : 'Guess the scripture person from the clues';
+        if (s.offline) { app.innerHTML = '<div class="card center"><div class="big">📡</div><b>Can\'t reach the game.</b><p class="muted">Make sure you\'re on the same Wi-Fi as the game computer, then reload.</p></div>'; return; }
+        if (!me) {
+            if (s.phase === 'idle') { app.innerHTML = '<div class="card center"><div class="big">⏳</div><b>No game yet.</b><p class="muted">Keep this page open. You can join as soon as the host opens the game.</p></div>'; shown = 'idle'; return; }
+            app.innerHTML = `<div class="card"><b>What's your name?</b><input id="name" maxlength="20" autocomplete="off" style="margin-top:10px" value="${esc(savedName)}"><button id="join">JOIN</button><div class="err" id="err"></div></div>`;
+            $('join').onclick = join;
+            $('name').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+            return;
+        }
+        const head = `<div class="top"><span>Person ${s.round} of ${s.total || '?'} · ${esc(s.category)}</span><span class="score">⭐ ${me.score}</span></div>`;
+        if (s.phase === 'lobby') {
+            app.innerHTML = `<div class="card center"><div class="big">🙌</div><b>You're in, ${esc(me.name)}!</b><p class="muted">${s.playerCount} player${s.playerCount === 1 ? '' : 's'} so far. Watch the big screen. The first clue is coming soon.</p></div>`;
+            return;
+        }
+        if (s.phase === 'clue') {
+            const clues = s.clues.map((c, i) => `<div class="clue ${i === s.clueIdx ? 'new' : ''}"><b>${i + 1}</b>${esc(c)}</div>`).join('');
+            let box;
+            if (m.correct) box = `<div class="card center good"><div class="big">✅</div><b>You got it! +${m.points}</b>${m.first ? '<div>⚡ First one to get it!</div>' : ''}<p class="muted">Wait for the others…</p></div>`;
+            else if (m.wrongNow) box = `<div class="card center bad"><b>"${esc(m.lastWrong)}" isn't it.</b><p class="muted" style="margin-bottom:0">One guess per clue. Wait for the next clue to guess again.</p></div>`;
+            else box = `<div class="card"><input id="guess" maxlength="60" autocomplete="off" placeholder="Who am I?"><button id="go">GUESS</button><div class="err" id="err">${esc(flash)}</div></div>`;
+            app.innerHTML = head + `<div class="top"><span>Clue ${s.clueIdx + 1} of ${s.clueCount}</span><span class="worth">Worth ${s.value}</span></div>` + box + clues;
+            flash = '';
+            if ($('go')) {
+                $('guess').value = typed;
+                if (hadFocus) $('guess').focus();
+                $('go').onclick = guess;
+                $('guess').addEventListener('keydown', e => { if (e.key === 'Enter') guess(); });
+            }
+            return;
+        }
+        if (s.phase === 'reveal') {
+            app.innerHTML = head + `<div class="card center"><div class="muted">I am…</div><div class="answer">${esc(s.answer)}</div><div class="muted">${esc(s.ref)}</div></div>`
+                + `<div class="card center ${m.correct ? 'good' : ''}">${m.correct ? `<b>You got it! +${m.points}</b>` : '<b>Not this time.</b>'}<p class="score" style="margin:8px 0 0">You're #${me.rank} with ${me.score} points</p></div>`;
+            return;
+        }
+        if (s.phase === 'over') {
+            app.innerHTML = `<div class="card center"><div class="big">${(['🏆', '🥈', '🥉'][me.rank - 1] || '🎉')}</div><b style="font-size:1.4rem">Game over!</b><p class="score">You finished #${me.rank} with ${me.score} points.</p><p class="muted">Thanks for playing!</p></div>`;
+            return;
+        }
+        app.innerHTML = '<div class="card center"><div class="big">👋</div><b>That game is over. Thanks for playing!</b><p class="muted">Keep this page open. If the host starts another game, you will be able to join right here.</p></div>';
+    }
+
+    async function join() {
+        const name = $('name').value.trim();
+        if (!name) { $('err').textContent = 'Type your name first.'; return; }
+        $('join').disabled = true;
+        try {
+            const out = await act({ action: 'join', name });
+            if (out.error) { $('err').textContent = out.error; $('join').disabled = false; return; }
+            savedName = name; try { localStorage.setItem('whoName', name); } catch (e) {}
+            shown = ''; poll();
+        } catch (e) { $('err').textContent = 'Could not join. Check your Wi-Fi.'; $('join').disabled = false; }
+    }
+
+    async function guess() {
+        const text = $('guess').value.trim();
+        if (!text) { $('err').textContent = 'Type a guess first.'; return; }
+        $('go').disabled = true;
+        try {
+            const out = await act({ action: 'guess', text });
+            if (out.error) flash = out.error;
+            if (out.rejoin) shown = '';
+        } catch (e) { flash = 'Could not send. Try again.'; }
+        shown = ''; poll();
+    }
+
+    poll();
+    setInterval(() => { if (!(document.activeElement && document.activeElement.id === 'name')) poll(); }, 1200);
+</script>
+</body>
+</html>

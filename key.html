@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="style.css">
+    <title>Spymaster Intel</title>
+    <style>
+        :root {
+            --red: #e74c3c;
+            --blue: #2980b9;
+            --neutral: #f39c12;
+            --gold: #f1c40f;
+        }
+
+        body { 
+            background: #000; 
+            padding: 15px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            box-sizing: border-box; 
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        #auth-screen { 
+            text-align: center; 
+            width: 100%; 
+        }
+        
+        #key-grid { 
+            display: none; 
+            gap: 8px; 
+            width: 100%; 
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        .key-cell {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* Color Mapping with Fallbacks */
+        .R { background: var(--red, #e74c3c); box-shadow: inset 0 0 15px #7b1e1c; }
+        .B { background: var(--blue, #2980b9); box-shadow: inset 0 0 15px #1a145e; }
+        .N { background: var(--neutral, #f39c12); box-shadow: inset 0 0 15px #9e7e10; }
+        .X { 
+            background: #222; 
+            position: relative; 
+            border: 2px solid #ff4757;
+            box-sizing: border-box;
+        }
+        .X::after { 
+            content: "☠️"; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100%; 
+            font-size: 1.2rem; 
+        }
+
+        #pass-input {
+            background: #222;
+            color: var(--gold, #f1c40f);
+            border: 2px solid #444;
+            padding: 15px;
+            font-size: 1.2rem;
+            text-align: center;
+            width: 80%;
+            max-width: 300px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            outline: none;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div style="font-size: 3rem; margin-bottom: 10px;">🔐</div>
+        <h2 style="color: var(--gold, #f1c40f); margin-top: 0; letter-spacing: 2px;">SPYMASTER ACCESS</h2>
+        <p style="color: #bdc3c7;">Enter Decryption Key:</p>
+        <input type="password" id="pass-input" autofocus autocomplete="off">
+        <br>
+        <button class="btn" onclick="checkPass()" style="width: 80%; max-width: 250px; background: #27ae60;">DECRYPT DATA</button>
+    </div>
+
+    <div id="key-grid"></div>
+    <p id="rotate-hint" style="display:none; color: #555; font-size: 0.75rem; margin-top: 20px; text-align: center;">TIP: ROTATE PHONE FOR LARGER VIEW</p>
+
+    <script src="spy-key.js"></script>
+    <script>
+        // New links carry a scrambled key (k) and a check (c) for the spymaster code set in Setup.
+        // Old links (layout=...) from before still open with the original code.
+        const params = new URLSearchParams(window.location.search);
+        let layout = null;
+
+        document.getElementById('pass-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkPass();
+        });
+
+        function checkPass() {
+            const input = document.getElementById('pass-input').value.toLowerCase().trim();
+            if (params.get('k') && SpyKey.isCode(input, params.get('c'))) layout = SpyKey.decode(params.get('k'), input);
+            else if (params.get('layout') && input === 'zion') layout = params.get('layout');
+            if (layout) {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('key-grid').style.display = 'grid';
+                document.getElementById('rotate-hint').style.display = 'block';
+                renderKey();
+            } else {
+                alert("INVALID KEY - ACCESS DENIED");
+                document.getElementById('pass-input').value = "";
+            }
+        }
+
+        function renderKey() {
+            const grid = document.getElementById('key-grid');
+            
+            grid.innerHTML = ''; // Clear existing DOM nodes before rendering
+
+            if (!layout) {
+                grid.innerHTML = "<p style='color:#e74c3c; grid-column: 1/-1; text-align: center;'>ERROR: No Layout Data Supplied</p>";
+                return;
+            }
+
+            // Determine dimensions (defaults to square grid root or fallback 5 columns)
+            const cols = params.get('cols') || Math.round(Math.sqrt(layout.length)) || 5;
+            grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+            layout.split('').forEach(type => {
+                const cell = document.createElement('div');
+                cell.className = `key-cell ${type.toUpperCase()}`;
+                grid.appendChild(cell);
+            });
+        }
+    </script>
+</body>
+</html>

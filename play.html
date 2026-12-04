@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>Scripture Jeopardy</title>
+<style>
+    :root {
+        --bg: #0f172a; --card: #1e293b; --line: #334155; --text: #f8fafc; --muted: #94a3b8;
+        --red: #dc2626; --red-soft: rgba(220, 38, 38, .18); --blue: #2563eb; --blue-soft: rgba(37, 99, 235, .18);
+        --gold: #f59e0b; --green: #10b981;
+        --team: var(--gold); --team-soft: rgba(245, 158, 11, .15);
+    }
+    body.team-red { --team: var(--red); --team-soft: var(--red-soft); }
+    body.team-blue { --team: var(--blue); --team-soft: var(--blue-soft); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: #0b1222; border-bottom: 3px solid var(--team); }
+    .top[hidden] { display: none; }
+    .me { font-weight: 800; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .me small { display: block; font-size: 11px; font-weight: 700; color: var(--team); text-transform: uppercase; letter-spacing: .08em; }
+    .scores { display: flex; gap: 6px; flex-shrink: 0; }
+    .score { padding: 6px 10px; border-radius: 10px; font-weight: 900; font-size: 15px; text-align: center; min-width: 58px; }
+    .score span { display: block; font-size: 9px; font-weight: 800; letter-spacing: .1em; opacity: .85; }
+    .score.red { background: var(--red); } .score.blue { background: var(--blue); }
+    .score.turn { outline: 3px solid var(--gold); outline-offset: 1px; }
+    main { flex: 1; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 16px; max-width: 520px; width: 100%; margin: 0 auto; }
+    h1 { font-size: 26px; margin: 0; line-height: 1.15; }
+    h2 { font-size: 21px; margin: 0; line-height: 1.2; }
+    p { margin: 0; color: var(--muted); line-height: 1.45; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .center { text-align: center; }
+    label { font-size: 13px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 6px; }
+    input[type=text] { width: 100%; font-size: 18px; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: #0b1222; color: var(--text); outline: none; }
+    input[type=text]:focus { border-color: var(--team); }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .team-btn { padding: 22px 8px; border-radius: 18px; font-size: 20px; font-weight: 900; color: #fff; border: 4px solid transparent; opacity: .55; transition: .15s; }
+    .team-btn.red { background: var(--red); } .team-btn.blue { background: var(--blue); }
+    .team-btn.on { opacity: 1; border-color: #fff; transform: scale(1.03); }
+    .team-btn small { display: block; font-size: 12px; font-weight: 700; opacity: .9; margin-top: 4px; }
+    .big { width: 100%; padding: 17px; border-radius: 16px; font-size: 18px; font-weight: 900; background: var(--gold); color: #0f172a; }
+    .big:disabled { opacity: .45; }
+    .link { background: none; color: var(--muted); text-decoration: underline; font-size: 14px; padding: 8px; }
+    .err { color: #fca5a5; font-size: 14px; font-weight: 700; min-height: 1em; }
+    .pill { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .pill.red { background: var(--red); } .pill.blue { background: var(--blue); }
+    .cat { font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .1em; }
+    .clue { font-size: 19px; font-weight: 700; color: var(--text); line-height: 1.4; margin-top: 6px; }
+    .clue-img { display: block; max-width: 100%; max-height: 240px; margin: 12px auto 0; border-radius: 12px; }
+    .timer { font-size: 56px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; line-height: 1; }
+    .timer.low { color: #f87171; }
+    .timer-label { text-align: center; font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+    canvas.wheel { width: min(82vw, 340px); height: min(82vw, 340px); display: block; margin: 0 auto; }
+    .stall { width: 100%; aspect-ratio: 1.6; border-radius: 26px; font-size: 26px; font-weight: 900; color: #fff; background: var(--team); box-shadow: 0 8px 0 rgba(0,0,0,.35); line-height: 1.15; touch-action: manipulation; user-select: none; }
+    .stall small { display: block; font-size: 15px; font-weight: 700; margin-top: 8px; opacity: .9; }
+    .stall:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+    .stall:disabled { background: #475569; box-shadow: none; transform: none; }
+    .you { font-size: 34px; font-weight: 900; color: var(--gold); text-align: center; animation: pop .5s ease; }
+    @keyframes pop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+    .result { border-radius: 18px; padding: 22px 16px; text-align: center; }
+    .result.good { background: rgba(16, 185, 129, .15); border: 2px solid var(--green); }
+    .result.bad { background: rgba(248, 113, 113, .12); border: 2px solid #f87171; }
+    .result .icon { font-size: 52px; }
+    .answer { font-size: 20px; font-weight: 900; color: var(--text); margin-top: 6px; }
+    .feed { font-size: 14px; color: var(--muted); text-align: center; min-height: 1.4em; }
+    .offline { display: none; background: #7f1d1d; color: #fff; text-align: center; font-size: 13px; font-weight: 700; padding: 6px; }
+    .offline.show { display: block; }
+    .roster { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+    .dd { text-align: center; font-size: 30px; font-weight: 900; color: var(--gold); text-shadow: 0 0 24px rgba(245,158,11,.5); animation: pop .6s ease; }
+    .steal-card { border: 2px solid #c026d3; background: rgba(192, 38, 211, .12); border-radius: 18px; padding: 16px; }
+    .steal-card h2 { color: #f0abfc; }
+    .steal-btn { width: 100%; padding: 16px; border-radius: 14px; font-size: 18px; font-weight: 900; background: #c026d3; color: #fff; margin-top: 10px; }
+    .steal-btn:disabled { opacity: .45; }
+    .steal-alert { text-align: center; font-size: 14px; font-weight: 800; color: #f0abfc; min-height: 1.3em; }
+    .roster span { background: var(--team-soft); border: 1px solid var(--team); padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="offline" id="offline">Reconnecting to the game…</div>
+<div class="top" id="top" hidden>
+    <div class="me"><small id="my-team">Team</small><span id="my-name"></span></div>
+    <div class="scores">
+        <div class="score red" id="score-red"><span>RED</span><b>0</b></div>
+        <div class="score blue" id="score-blue"><span>BLUE</span><b>0</b></div>
+    </div>
+</div>
+<main id="app"></main>
+
+<script src="live-common.js"></script>
+<script>
+    const PID_KEY = 'youthTriviaPid';
+    let pid = '';
+    try { pid = localStorage.getItem(PID_KEY) || ''; } catch (e) {}
+    let chosenTeam = '';
+    let screenKey = '';
+    let stopWheel = null;
+    let lastStallCount = 0;
+    let buzzedFor = '';
+    const app = document.getElementById('app');
+
+    function me(s) { return s && s.players.find(p => p.id === pid); }
+    function teamName(t) { return t === 'red' ? 'Red Team' : 'Blue Team'; }
+
+    /* ---------- Join ---------- */
+    function renderJoin(s) {
+        const reds = s ? s.players.filter(p => p.team === 'red').length : 0;
+        const blues = s ? s.players.filter(p => p.team === 'blue').length : 0;
+        app.innerHTML = `
+            <div class="center">
+                <h1>Scripture Jeopardy</h1>
+                <p style="margin-top:6px">Type your name and pick your team.</p>
+            </div>
+            <div class="card">
+                <label for="name">Your name</label>
+                <input type="text" id="name" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="First name">
+            </div>
+            <div class="teams">
+                <button class="team-btn red ${chosenTeam === 'red' ? 'on' : ''}" onclick="chooseTeam('red')">RED<small>${reds} joined</small></button>
+                <button class="team-btn blue ${chosenTeam === 'blue' ? 'on' : ''}" onclick="chooseTeam('blue')">BLUE<small>${blues} joined</small></button>
+            </div>
+            <button class="big" id="join-btn" onclick="join()">Join the game</button>
+            <div class="err center" id="err"></div>`;
+        let saved = '';
+        try { saved = localStorage.getItem('youthTriviaName') || ''; } catch (e) {}
+        document.getElementById('name').value = saved;
+    }
+
+    function chooseTeam(t) {
+        chosenTeam = t;
+        document.querySelectorAll('.team-btn').forEach(b => b.classList.toggle('on', b.classList.contains(t)));
+    }
+
+    async function join() {
+        const name = document.getElementById('name').value.trim();
+        const err = document.getElementById('err');
+        if (!name) { err.textContent = 'Type your name first.'; return; }
+        if (!chosenTeam) { err.textContent = 'Tap Red or Blue to pick your team.'; return; }
+        document.getElementById('join-btn').disabled = true;
+        const r = await Live.post('/api/join', { name, team: chosenTeam, pid });
+        if (r.error || !r.pid) {
+            err.textContent = r.error || 'Could not join. Try again.';
+            document.getElementById('join-btn').disabled = false;
+            return;
+        }
+        pid = r.pid;
+        try { localStorage.setItem(PID_KEY, pid); localStorage.setItem('youthTriviaName', name); } catch (e) {}
+        screenKey = '';
+        // Get the latest state right away (the update for this join may have arrived a moment before we knew our id).
+        try {
+            const s = await (await fetch('/api/state?v=0&pid=' + encodeURIComponent(pid), { cache: 'no-store' })).json();
+            Live.offset = s.now - Date.now();
+            Live.state = s;
+            render(s);
+        } catch (e) {}
+    }
+
+    async function switchTeam() {
+        const r = await Live.post('/api/player', { pid, action: 'switchTeam' });
+        if (r.error) alert(r.error);
+    }
+
+    function leave() {
+        if (!confirm('Leave the game on this phone?')) return;
+        pid = '';
+        try { localStorage.removeItem(PID_KEY); } catch (e) {}
+        screenKey = '';
+        render(Live.state);
+    }
+
+    /* ---------- Game screens ---------- */
+    function clueBlock(c, showImage) {
+        const img = showImage && c.type === 'image' && c.imageSrc ? `<img class="clue-img" id="clue-img" alt="Picture clue">` : '';
+        const audio = c.type === 'audio' ? `<p style="margin-top:8px">🎵 Listen to the song on the big screen!</p>` : '';
+        return `<div class="card"><div class="cat">${escapeHtml(c.category)} · ${c.points} pts</div>
+                <div class="clue">${escapeHtml(c.clue)}</div>${audio}${img}</div>`;
+    }
+
+    function render(s) {
+        if (!s) return;
+        const m = me(s);
+        document.getElementById('top').hidden = !m;
+        if (!m) {
+            document.body.className = chosenTeam ? 'team-' + chosenTeam : '';
+            if (screenKey !== 'join') { screenKey = 'join'; renderJoin(s); }
+            else document.querySelectorAll('.team-btn small').forEach((el, i) => {
+                el.textContent = s.players.filter(p => p.team === (i ? 'blue' : 'red')).length + ' joined';
+            });
+            return;
+        }
+
+        document.body.className = 'team-' + m.team;
+        document.getElementById('my-name').textContent = m.name;
+        document.getElementById('my-team').textContent = teamName(m.team);
+        document.querySelector('#score-red b').textContent = s.scores.red;
+        document.querySelector('#score-blue b').textContent = s.scores.blue;
+        document.getElementById('score-red').classList.toggle('turn', s.turn === 'red');
+        document.getElementById('score-blue').classList.toggle('turn', s.turn === 'blue');
+
+        const c = s.current;
+        let role = 'none';
+        if (c) role = c.pickedId === pid ? 'picked' : c.team === m.team ? 'teammate' : 'other';
+        const key = [s.phase, c ? c.key + c.spinStart : '', role, m.team, c && c.submitted, c && c.mySteal].join('|');
+        const changed = key !== screenKey;
+        screenKey = key;
+
+        if (s.phase === 'board' || !c) {
+            if (stopWheel) { stopWheel(); stopWheel = null; }
+            const mates = s.players.filter(p => p.team === m.team).map(p => `<span>${escapeHtml(p.name)}</span>`).join('');
+            const mine = s.turn === m.team;
+            app.innerHTML = `
+                <div class="card center">
+                    <div class="pill ${s.turn}">${teamName(s.turn)}'s turn</div>
+                    <h2 style="margin-top:12px">${mine ? 'Your team is up next!' : 'Get ready…'}</h2>
+                    <p style="margin-top:6px">Watch the big screen. When a clue is picked, the wheel chooses who answers.</p>
+                </div>
+                <div class="card center">
+                    <p>Your team</p>
+                    <div class="roster">${mates}</div>
+                </div>
+                <div class="center">
+                    <button class="link" onclick="switchTeam()">Switch to ${m.team === 'red' ? 'Blue' : 'Red'} team</button>
+                    <button class="link" onclick="leave()">Leave</button>
+                </div>`;
+            return;
+        }
+
+        if (s.phase === 'spinning') {
+            if (changed) {
+                app.innerHTML = `
+                    <div class="center"><div class="pill ${c.team}">${teamName(c.team)}</div>
+                    ${c.dailyDouble ? `<div class="dd" style="margin-top:8px">⭐ DAILY DOUBLE ⭐</div><p class="center">Wager: ${c.points} points</p>` : ''}
+                    <h2 style="margin-top:10px">Spinning the wheel…</h2></div>
+                    <canvas class="wheel" id="wheel"></canvas>
+                    <div class="feed" id="spin-feed">${c.team === m.team ? 'Could it be you?' : 'Who will answer?'}</div>`;
+                if (stopWheel) stopWheel();
+                stopWheel = Wheel.spin(document.getElementById('wheel'), c, () => {
+                    const f = document.getElementById('spin-feed');
+                    if (f) f.textContent = role === 'picked' ? "It's YOU!" : `${c.pickedName}!`;
+                });
+            }
+            return;
+        }
+        if (stopWheel) { stopWheel(); stopWheel = null; }
+
+        if (s.phase === 'answering') {
+            if (changed) {
+                lastStallCount = c.stallLog.length;
+                if (role === 'picked') {
+                    if (buzzedFor !== c.key + c.spinStart) { buzzedFor = c.key + c.spinStart; try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (e) {} }
+                    app.innerHTML = `
+                        <div class="you">It's you!</div>
+                        <div><div class="timer" id="timer">--</div><div class="timer-label">seconds left</div></div>
+                        ${clueBlock(c, true)}
+                        <div class="card">
+                            <label for="answer">Your answer</label>
+                            <input type="text" id="answer" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type it here">
+                        </div>
+                        <button class="big" id="send-btn" onclick="sendAnswer()">Submit answer</button>
+                        <div class="feed" id="feed">${c.dailyDouble ? `⭐ Daily Double for ${c.points}! ` : ''}Your team can stall to give you more time.</div>
+                        <div class="steal-alert" id="steal-alert"></div>`;
+                    const inp = document.getElementById('answer');
+                    inp.addEventListener('keydown', e => { if (e.key === 'Enter') sendAnswer(); });
+                    setTimeout(() => inp.focus(), 50);
+                } else if (role === 'teammate') {
+                    app.innerHTML = `
+                        <h2 class="center">${escapeHtml(c.pickedName)} is answering!</h2>
+                        <div><div class="timer" id="timer">--</div><div class="timer-label">seconds left</div></div>
+                        <button class="stall" id="stall-btn" onclick="stall()">PUSH TO STALL<small id="stall-left"></small></button>
+                        <div class="feed" id="feed">Each push gives ${escapeHtml(c.pickedName)} ${s.settings.stallSeconds} more seconds.</div>
+                        <div class="steal-alert" id="steal-alert"></div>
+                        ${clueBlock(c, false)}`;
+                } else {
+                    let steal = '';
+                    if (c.stealsOn && c.mySteal) {
+                        steal = `<div class="steal-card center"><h2>🕵️ Steal locked in!</h2><p style="margin-top:6px">You'll find out if it was right when the clue ends.</p></div>`;
+                    } else if (c.stealsOn) {
+                        steal = `<div class="steal-card">
+                                <h2>🕵️ STEAL!</h2>
+                                <p style="margin-top:4px">Know it? Type it before time runs out. If they miss, your team gets half points. If they get it too, you still earn a bonus. One try each!</p>
+                                <input type="text" id="steal-input" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your steal answer" style="margin-top:10px">
+                                <button class="steal-btn" id="steal-btn" onclick="sendSteal()">Send steal</button>
+                            </div>`;
+                    } else if (c.dailyDouble) {
+                        steal = `<p class="center">⭐ Daily Double: only ${teamName(c.team)} can answer this one.</p>`;
+                    }
+                    app.innerHTML = `
+                        <div class="center"><div class="pill ${c.team}">${teamName(c.team)}</div>
+                        <h2 style="margin-top:10px">${escapeHtml(c.pickedName)} is answering</h2></div>
+                        <div><div class="timer" id="timer">--</div><div class="timer-label">seconds left</div></div>
+                        ${clueBlock(c, false)}
+                        ${steal}
+                        <div class="feed" id="feed"></div>`;
+                    const si = document.getElementById('steal-input');
+                    if (si) si.addEventListener('keydown', e => { if (e.key === 'Enter') sendSteal(); });
+                }
+                const img = document.getElementById('clue-img');
+                if (img) loadClueImageShared(img, c.imageSrc, c.fallbackSrc);
+            }
+            // Live bits that change without rebuilding the screen
+            c._deadline = Date.now() + (c.remainingMs || 0);
+            const left = document.getElementById('stall-left');
+            if (left) {
+                const used = c.stalls[pid] || 0;
+                const remaining = s.settings.stallsPerPlayer - used;
+                left.textContent = remaining > 0 ? `${remaining} left` : 'No stalls left';
+                document.getElementById('stall-btn').disabled = remaining <= 0;
+            }
+            const alertEl = document.getElementById('steal-alert');
+            if (alertEl && c.stealsOn && c.stealCount) {
+                alertEl.textContent = `🕵️ ${teamName(c.team === 'red' ? 'blue' : 'red')} is trying to steal! (${c.stealCount})`;
+            }
+            const feed = document.getElementById('feed');
+            if (feed && c.stallLog.length > lastStallCount) {
+                const last = c.stallLog[c.stallLog.length - 1];
+                feed.textContent = `+${s.settings.stallSeconds}s from ${last.name}!`;
+                lastStallCount = c.stallLog.length;
+            }
+            return;
+        }
+
+        if (s.phase === 'result') {
+            if (!changed) return;
+            const good = c.correct;
+            const who = role === 'picked' ? 'You' : escapeHtml(c.pickedName);
+            let line;
+            if (c.reason === 'timeout') line = `Time ran out.`;
+            else if (c.typed) line = `${who} answered “${escapeHtml(c.typed)}”`;
+            else line = good ? 'The host gave the points.' : 'No points this time.';
+            const a = c.awards || { red: 0, blue: 0 };
+            const other = c.team === 'red' ? 'blue' : 'red';
+            const winner = (c.steals || []).find(x => x.id === c.stealWinner);
+            const myTry = (c.steals || []).find(x => x.id === pid);
+            let stealLine = '';
+            if (winner) stealLine = `<div class="card center" style="border-color:#c026d3"><h2 style="color:#f0abfc">🕵️ ${good ? 'Bonus' : 'Stolen!'} +${a[other]} for ${teamName(other)}</h2><p style="margin-top:4px">${escapeHtml(winner.name)} ${good ? 'had it first' : 'stole it'} with “${escapeHtml(winner.text)}”</p></div>`;
+            else if (myTry) stealLine = `<p class="center">Your steal “${escapeHtml(myTry.text)}” didn't match.</p>`;
+            const mine = a[c.team];
+            app.innerHTML = `
+                <div class="result ${good ? 'good' : 'bad'}">
+                    <div class="icon">${good ? '🎉' : '😬'}</div>
+                    <h1>${good ? `+${mine} for ${teamName(c.team)}!` : (mine < 0 ? `${mine} for ${teamName(c.team)}` : 'Not this time')}</h1>
+                    ${c.dailyDouble ? `<p style="margin-top:4px">⭐ Daily Double wager: ${c.points}</p>` : ''}
+                    <p style="margin-top:8px">${line}</p>
+                </div>
+                ${stealLine}
+                <div class="card center">
+                    <p>The answer was</p>
+                    <div class="answer">${escapeHtml(c.answer || '')}</div>
+                </div>
+                <p class="center">Next up: ${teamName(c.team === 'red' ? 'blue' : 'red')}</p>`;
+        }
+    }
+
+    async function sendAnswer() {
+        const inp = document.getElementById('answer');
+        const text = inp ? inp.value.trim() : '';
+        if (!text) return;
+        document.getElementById('send-btn').disabled = true;
+        inp.disabled = true;
+        const r = await Live.post('/api/player', { pid, action: 'answer', text });
+        if (r.error) {
+            document.getElementById('feed').textContent = r.error;
+            document.getElementById('send-btn').disabled = false;
+            inp.disabled = false;
+        }
+    }
+
+    async function sendSteal() {
+        const inp = document.getElementById('steal-input');
+        const text = inp ? inp.value.trim() : '';
+        if (!text) return;
+        document.getElementById('steal-btn').disabled = true;
+        inp.disabled = true;
+        const r = await Live.post('/api/player', { pid, action: 'steal', text });
+        if (r.error) {
+            document.getElementById('feed').textContent = r.error;
+            document.getElementById('steal-btn').disabled = false;
+            inp.disabled = false;
+        }
+    }
+
+    async function stall() {
+        const btn = document.getElementById('stall-btn');
+        try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+        btn.disabled = true;   // re-enabled by the next update if presses remain
+        await Live.post('/api/player', { pid, action: 'stall' });
+    }
+
+    // Countdown display
+    setInterval(() => {
+        const el = document.getElementById('timer');
+        const c = Live.state && Live.state.current;
+        if (!el || !c || !c._deadline) return;
+        const sec = Math.max(0, Math.ceil((c._deadline - Date.now()) / 1000));
+        el.textContent = sec;
+        el.classList.toggle('low', sec <= 5);
+    }, 200);
+
+    Live.start(
+        () => (pid ? { pid } : {}),
+        s => {
+            // If the host removed this player, go back to the join screen.
+            if (pid && !s.players.find(p => p.id === pid)) {
+                pid = '';
+                try { localStorage.removeItem(PID_KEY); } catch (e) {}
+            }
+            render(s);
+        },
+        ok => document.getElementById('offline').classList.toggle('show', !ok),
+    );
+    renderJoin(null);
+    screenKey = 'join';
+</script>
+</body>
+</html>

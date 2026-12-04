@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctrine & Deeds - Board</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="vendor/bootstrap.min.css" rel="stylesheet">
+    <script src="vendor/confetti.browser.min.js"></script>
+</head>
+<body class="bg-dark text-white">
+
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <button class="btn btn-outline-light" onclick="window.location.href='index.html'" style="width: auto;">⬅ HUB</button>
+            <h1 class="hub-title" style="font-size: 1.5rem;">DOCTRINE & DEEDS</h1>
+            
+            <div class="d-flex gap-3 align-items-center">
+                <button id="j-fullscreen-btn" class="btn btn-sm btn-outline-info" onclick="toggleFullScreen()" style="width: auto;">FULLSCREEN</button>
+                <button class="btn btn-sm btn-outline-warning" onclick="resetJeopardyGame()">RESET SCORES</button>
+                <div class="p-2 border border-danger rounded text-center" style="min-width: 100px;">
+                    <small id="red-name-label">RED</small>
+                    <div id="j-score-red" class="h3 mb-0">0</div>
+                </div>
+                <div class="p-2 border border-primary rounded text-center" style="min-width: 100px;">
+                    <small id="blue-name-label">BLUE</small>
+                    <div id="j-score-blue" class="h3 mb-0">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="jeopardy-board" id="main-grid">
+            <div class="j-header">KNOWLEDGE</div>
+            <div class="j-header">ACTION</div>
+            <div class="j-header">MISSION</div>
+
+            <button class="j-cell" onclick="openJQuestion('knowledge', 0, 100, this)">100</button>
+            <button class="j-cell" onclick="openJQuestion('action', 0, 100, this)">100</button>
+            <button class="j-cell" onclick="openJQuestion('mission', 0, 100, this)">100</button>
+            
+            <button class="j-cell" onclick="openJQuestion('knowledge', 1, 200, this)">200</button>
+            <button class="j-cell" onclick="openJQuestion('action', 1, 200, this)">200</button>
+            <button class="j-cell" onclick="openJQuestion('mission', 1, 200, this)">200</button>
+
+            <button class="j-cell" onclick="openJQuestion('knowledge', 2, 300, this)">300</button>
+            <button class="j-cell" onclick="openJQuestion('action', 2, 300, this)">300</button>
+            <button class="j-cell" onclick="openJQuestion('mission', 2, 300, this)">300</button>
+
+            <button class="j-cell" onclick="openJQuestion('knowledge', 3, 400, this)">400</button>
+            <button class="j-cell" onclick="openJQuestion('action', 3, 400, this)">400</button>
+            <button class="j-cell" onclick="openJQuestion('mission', 3, 400, this)">400</button>
+        </div>
+    </div>
+
+    <div id="jeopardy-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-content-custom">
+            <h2 id="m-category" class="text-warning">CATEGORY</h2>
+            <div id="j-timer-display" style="font-size: 2.5rem; font-weight: bold; color: #ff4757; margin: 10px 0;">60s</div>
+            <hr border-color="#444">
+            <p id="m-question" class="h4 my-4"></p>
+            <p id="m-hint" class="text-info small mb-4" style="visibility: hidden;"></p>
+            
+            <div id="m-controls">
+                <button class="btn btn-primary mb-2" onclick="revealHint()">VIEW HINT (-50% PTS)</button>
+                <button class="btn btn-success" onclick="showJAnswer()">REVEAL ANSWER</button>
+            </div>
+
+            <div id="m-answer-zone" style="display:none;">
+                <p id="m-answer" class="h5 text-success mb-4"></p>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-danger w-100" id="add-red-btn">+ RED</button>
+                    <button class="btn btn-primary w-100" id="add-blue-btn">+ BLUE</button>
+                </div>
+                <button class="btn btn-outline-light w-100 mt-2" onclick="closeJModal()">NO POINTS</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="doctrine-deeds-data.js"></script>
+    <script>
+       
+
+        // 1. GAME STATE
+        let scoreRed = 0;
+        let scoreBlue = 0;
+        let questionsAsked = 0;
+        let activeGameData = { knowledge: [], action: [], mission: [], bonus: [] };
+        let bonusRoundActive = false;
+        let hintActive = false;
+        let jTimerInterval;
+
+
+
+        document.addEventListener('fullscreenchange', () => {
+            const btn = document.getElementById('j-fullscreen-btn');
+            if (btn) {
+                if (document.fullscreenElement) {
+                    btn.innerText = "EXIT FULLSCREEN";
+                } else {
+                    btn.innerText = "FULLSCREEN";
+                }
+            }
+        });
+
+        window.onload = () => {
+            // Load custom team names
+            document.getElementById('red-name-label').innerText = localStorage.getItem('jRedName') || "RED TEAM";
+            document.getElementById('blue-name-label').innerText = localStorage.getItem('jBlueName') || "BLUE TEAM";
+
+            let granularPacks;
+            const granularRaw = localStorage.getItem('jGranularPacks');
+            if (granularRaw && granularRaw !== "{}") {
+                granularPacks = JSON.parse(granularRaw);
+            } else {
+                // If nothing is saved, or it's an empty object, default to everything enabled
+                granularPacks = {
+                    ot: { people: true, places: true, things: true, mastery: true },
+                    nt: { people: true, places: true, things: true, mastery: true },
+                    bom: { people: true, places: true, things: true, mastery: true },
+                    dc: { people: true, places: true, things: true, mastery: true }
+                };
+            }
+
+            // LOAD DATA WITH OVERRIDES
+            const db = getJeopardyDatabase();
+            
+            for (let packKey in granularPacks) {
+                if (!db[packKey]) continue;
+
+                // Check if any sub-category for this pack is selected to determine if the pack is "active"
+                const isPackActive = Object.values(granularPacks[packKey]).some(v => v === true);
+
+                if (isPackActive && db[packKey].bonus) {
+                    activeGameData.bonus.push(...db[packKey].bonus);
+                }
+                
+                for (let subKey in granularPacks[packKey]) {
+                    if (!granularPacks[packKey][subKey]) continue; // Skip if unchecked
+                    const data = db[packKey][subKey];
+                    if (!data) continue;
+                    
+                    if(data.knowledge) activeGameData.knowledge.push(...data.knowledge);
+                    if(data.action) activeGameData.action.push(...data.action);
+                    if(data.mission) activeGameData.mission.push(...data.mission);
+                }
+            }
+
+            // Load custom questions from localStorage
+            const customQuestionsRaw = localStorage.getItem('jCustomQuestions');
+            const customQuestions = customQuestionsRaw ? JSON.parse(customQuestionsRaw) : {};
+
+            for (const packId in customQuestions) {
+                if (!customQuestions[packId]) continue;
+                for (const subCatId in customQuestions[packId]) {
+                    if (!customQuestions[packId][subCatId]) continue;
+                    for (const qType in customQuestions[packId][subCatId]) {
+                        if (customQuestions[packId][subCatId][qType] && activeGameData[qType]) {
+                            activeGameData[qType].push(...customQuestions[packId][subCatId][qType]);
+                        }
+                    }
+                }
+            }
+
+
+            // Shuffle
+            activeGameData.knowledge.sort(() => Math.random() - 0.5);
+            activeGameData.action.sort(() => Math.random() - 0.5);
+            activeGameData.mission.sort(() => Math.random() - 0.5);
+            activeGameData.bonus.sort(() => Math.random() - 0.5);
+        };
+
+        // Take a question worth these points (or the closest value) out of the shuffled list, so each is asked once.
+        function takeQuestion(cat, points) {
+            const list = activeGameData[cat] || [];
+            if (!list.length) return null;
+            let best = 0;
+            list.forEach((q, i) => {
+                const d = Math.abs((Number(q.pts) || points) - points), bd = Math.abs((Number(list[best].pts) || points) - points);
+                if (d < bd) best = i;
+            });
+            return list.splice(best, 1)[0];
+        }
+
+        function openJQuestion(cat, index, points, btn) {
+            const data = takeQuestion(cat, points);
+            if (!data) {
+                alert("There aren't enough questions for this square. Open Setup & Questions from the hub and tick more packs.");
+                return;
+            }
+            const modal = document.getElementById('jeopardy-modal');
+            
+            btn.disabled = true;
+            btn.classList.add('opacity-25'); 
+            questionsAsked++;
+
+            document.getElementById('m-category').innerText = `${cat.toUpperCase()} - ${points} PTS`;
+            document.getElementById('m-question').innerText = data.q;
+            document.getElementById('m-hint').innerText = "HINT: " + (data.hint || "No hint available");
+            document.getElementById('m-answer').innerText = data.a;
+
+            // Timer Logic
+            const kTime = parseInt(localStorage.getItem('jTimerKnowledge') || "60");
+            const aTime = parseInt(localStorage.getItem('jTimerAction') || "120");
+            startJeopardyTimer(cat === 'knowledge' ? kTime : aTime);
+
+            document.getElementById('add-red-btn').onclick = () => awardPoints('red', points);
+            document.getElementById('add-blue-btn').onclick = () => awardPoints('blue', points);
+
+            document.getElementById('m-hint').style.visibility = 'hidden';
+            hintActive = false;
+            document.getElementById('m-controls').style.display = 'block';
+            document.getElementById('m-answer-zone').style.display = 'none';
+            
+            modal.style.setProperty('display', 'flex', 'important');
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        function startJeopardyTimer(seconds) {
+            clearInterval(jTimerInterval);
+            const display = document.getElementById('j-timer-display');
+            display.innerText = seconds + "s";
+            
+            jTimerInterval = setInterval(() => {
+                seconds--;
+                display.innerText = seconds + "s";
+                if (seconds <= 0) {
+                    clearInterval(jTimerInterval);
+                    display.innerText = "TIME'S UP!";
+                }
+            }, 1000);
+        }
+
+        function showJAnswer() {
+            document.getElementById('m-controls').style.display = 'none';
+            document.getElementById('m-answer-zone').style.display = 'block';
+        }
+
+        function awardPoints(team, pts) {
+            if (hintActive) {
+                pts = Math.floor(pts / 2);
+            }
+            if(team === 'red') scoreRed += pts;
+            else scoreBlue += pts;
+            
+            document.getElementById('j-score-red').innerText = scoreRed;
+            document.getElementById('j-score-blue').innerText = scoreBlue;
+            
+            if (scoreRed >= 2000) {
+                declareWinner(localStorage.getItem('jRedName') || "RED TEAM");
+            } else if (scoreBlue >= 2000) {
+                declareWinner(localStorage.getItem('jBlueName') || "BLUE TEAM");
+            } else {
+                closeJModal();
+            }
+        }
+
+        function closeJModal() {
+            document.getElementById('jeopardy-modal').style.display = 'none';
+            clearInterval(jTimerInterval);
+            if (bonusRoundActive) {
+                bonusRoundActive = false;
+                checkBoardDone();
+                return;
+            }
+            if (questionsAsked % 3 === 0) {
+                setTimeout(() => { if (!triggerBonusRound()) checkBoardDone(); }, 500);
+            } else {
+                checkBoardDone();
+            }
+        }
+
+        // Every square played and nobody reached 2,000: the higher score wins.
+        function checkBoardDone() {
+            if (document.querySelectorAll('.j-cell:not(:disabled)').length) return;
+            if (scoreRed === scoreBlue) declareWinner(null);
+            else declareWinner(scoreRed > scoreBlue ? (localStorage.getItem('jRedName') || "RED TEAM") : (localStorage.getItem('jBlueName') || "BLUE TEAM"));
+        }
+
+        function revealHint() {
+            document.getElementById('m-hint').style.visibility = 'visible';
+            hintActive = true;
+        }
+
+        function triggerBonusRound() {
+            if (activeGameData.bonus.length === 0) {
+                console.log("No bonus questions available for selected packs. Skipping bonus round.");
+                return false; // No bonus questions loaded, so just skip.
+            }
+
+            bonusRoundActive = true;
+            const modal = document.getElementById('jeopardy-modal');
+
+            // Get a bonus question and remove it so it's not asked again
+            const bonusQuestion = activeGameData.bonus.shift();
+
+            document.getElementById('m-category').innerText = "🔥 BONUS ROUND 🔥";
+            document.getElementById('m-question').innerText = bonusQuestion.q;
+            document.getElementById('m-hint').innerText = "HINT: " + (bonusQuestion.hint || "No hint available");
+            document.getElementById('m-answer').innerText = bonusQuestion.a;
+            startJeopardyTimer(45);
+            
+            document.getElementById('add-red-btn').onclick = () => awardPoints('red', 500);
+            document.getElementById('add-blue-btn').onclick = () => awardPoints('blue', 500);
+
+            document.getElementById('m-hint').style.visibility = 'hidden';
+            hintActive = false;
+            document.getElementById('m-controls').style.display = 'block';
+            document.getElementById('m-answer-zone').style.display = 'none';
+            modal.style.display = 'flex';
+            return true;
+        }
+
+        function resetJeopardyGame() {
+            if (confirm("Reset scores and board?")) {
+                location.reload(); // Simplest way to reset everything
+            }
+        }
+
+        function declareWinner(teamName) {
+            document.getElementById('jeopardy-modal').style.display = 'none';
+
+            var duration = 5 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0 || typeof confetti !== 'function') return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random(), y: Math.random() - 0.2 } }));
+            }, 250);
+
+            const modal = document.getElementById('jeopardy-modal');
+            const winText = document.createElement('span');
+            winText.style.fontSize = '2.5rem';
+            winText.textContent = teamName ? `${teamName} WINS!` : "IT'S A TIE!";
+            document.getElementById('m-category').innerText = teamName ? "🏆 VICTORY 🏆" : "🏁 BOARD CLEARED 🏁";
+            const q = document.getElementById('m-question');
+            q.innerHTML = '';
+            q.appendChild(winText);
+            if (!teamName || (scoreRed < 2000 && scoreBlue < 2000)) {
+                const sub = document.createElement('div');
+                sub.className = 'h5 mt-3';
+                sub.textContent = `Final score: ${localStorage.getItem('jRedName') || 'RED TEAM'} ${scoreRed} · ${localStorage.getItem('jBlueName') || 'BLUE TEAM'} ${scoreBlue}`;
+                q.appendChild(sub);
+            }
+            document.getElementById('m-hint').style.visibility = 'hidden';
+            document.getElementById('m-controls').style.display = 'none';
+            document.getElementById('m-answer-zone').style.display = 'none';
+            
+            clearInterval(jTimerInterval);
+            document.getElementById('j-timer-display').innerText = '';
+            if (!document.getElementById('j-end-buttons')) {
+                const end = document.createElement('div');
+                end.id = 'j-end-buttons';
+                end.className = 'd-flex gap-2 mt-4';
+                end.innerHTML = '<button class="btn btn-warning w-100" onclick="location.reload()">PLAY AGAIN</button>'
+                    + '<button class="btn btn-outline-light w-100" onclick="window.location.href=\'index.html\'">⬅ HUB</button>';
+                document.querySelector('.modal-content-custom').appendChild(end);
+            }
+            
+            modal.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>

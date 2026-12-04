@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Am I? - Youth Game Hub</title>
+<script src="vendor/qrcode.min.js"></script>
+<style>
+    :root { --teal: #2dd4bf; --teal2: #5eead4; --gold: #fbbf24; --red: #ef4444; --blue: #3b82f6; --text: #e2f3f8; --muted: #94b8c4; --line: rgba(255,255,255,.13); --panel: rgba(255,255,255,.06); }
+    * { box-sizing: border-box; }
+    html { background: #04121c; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: radial-gradient(circle at 50% -10%, #0f3a4f 0%, #071c2a 55%, #04121c 100%) fixed; }
+    button { font: inherit; cursor: pointer; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1150px; margin: 0 auto; padding: 18px 20px 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .logo { font-size: 2rem; font-weight: 900; letter-spacing: 1px; color: var(--teal2); text-shadow: 0 0 22px rgba(94,234,212,.35); margin: 0; text-align: center; }
+    .logo small { display: block; font-size: .7rem; letter-spacing: 5px; color: var(--muted); text-shadow: none; }
+    .btn { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); padding: 9px 14px; border-radius: 10px; font-weight: 700; font-size: .9rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: rgba(255,255,255,.15); }
+    .btn.teal { background: var(--teal); color: #042f2e; border-color: var(--teal); }
+    .btn.gold { background: var(--gold); color: #1c1300; border-color: var(--gold); }
+    .btn.red { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    .btn.blue { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .btn.ghostred { border-color: #b91c1c; color: #fecaca; }
+    .btn.ghostblue { border-color: #1d4ed8; color: #bfdbfe; }
+    .btn.big { padding: 13px 20px; font-size: 1.05rem; border-radius: 12px; }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    h2 { margin: 0 0 10px; font-size: 1.15rem; color: var(--teal2); }
+    .muted { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .chip { border: 2px solid #23566a; background: #0b2736; color: var(--text); padding: 9px 15px; border-radius: 999px; font-weight: 700; }
+    .chip.on { border-color: var(--teal); background: rgba(45,212,191,.15); color: var(--teal2); }
+    input[type=text] { width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #23566a; background: #0b2736; color: #fff; font: inherit; outline: none; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+    .mode { border: 2px solid #23566a; background: #0b2736; border-radius: 14px; padding: 14px; text-align: left; color: var(--text); }
+    .mode.on { border-color: var(--teal); background: rgba(45,212,191,.12); }
+    .mode b { font-size: 1.1rem; }
+
+    /* game */
+    .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .team { border-radius: 14px; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; border: 3px solid transparent; cursor: pointer; }
+    .team.red { background: linear-gradient(160deg, rgba(239,68,68,.3), rgba(127,29,29,.35)); }
+    .team.blue { background: linear-gradient(160deg, rgba(59,130,246,.3), rgba(30,58,138,.35)); }
+    .team .name { font-weight: 900; text-transform: uppercase; letter-spacing: 1px; }
+    .team .score { font-size: 2.6rem; font-weight: 900; }
+    .team .lock { font-size: .75rem; font-weight: 900; letter-spacing: 2px; color: #fecaca; }
+    .stage { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+    .stage.phones { grid-template-columns: 1fr 300px; }
+    @media (max-width: 900px) { .stage.phones { grid-template-columns: 1fr; } }
+    .head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .cat { font-weight: 900; letter-spacing: 2px; color: var(--teal2); text-transform: uppercase; font-size: .85rem; }
+    .worth { background: var(--gold); color: #1c1300; font-weight: 900; border-radius: 999px; padding: 6px 16px; font-size: 1.1rem; }
+    .mystery { display: flex; gap: 18px; align-items: center; margin: 8px 0 14px; }
+    .silhouette { width: 84px; height: 84px; border-radius: 50%; flex: none; background: radial-gradient(circle at 50% 35%, #134e5e, #082331); border: 3px solid var(--teal); display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 900; color: var(--teal2); box-shadow: 0 0 30px rgba(45,212,191,.35); }
+    .clues { display: flex; flex-direction: column; gap: 10px; }
+    .clue { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--line); font-size: clamp(1.1rem, 2.3vh, 1.55rem); line-height: 1.35; animation: rise .45s ease; }
+    .clue.new { background: rgba(45,212,191,.13); border-color: rgba(45,212,191,.6); box-shadow: 0 0 24px rgba(45,212,191,.18); }
+    .clue .n { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--teal); color: #042f2e; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+    .clue.locked { color: var(--muted); font-size: 1rem; animation: none; opacity: .55; }
+    .clue.locked .n { background: #23566a; color: var(--muted); }
+    @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .reveal { text-align: center; padding: 26px 16px; border-radius: 18px; background: linear-gradient(180deg, rgba(251,191,36,.18), rgba(251,191,36,.05)); border: 2px solid rgba(251,191,36,.6); margin-bottom: 14px; animation: rise .5s ease; }
+    .reveal .who { font-size: clamp(2.4rem, 6vh, 4rem); font-weight: 900; color: var(--gold); line-height: 1.1; }
+    .controls { margin-top: 14px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.3); border: 1px solid var(--line); }
+    .controls .say { text-align: center; font-weight: 800; margin-bottom: 10px; }
+    .controls .row { justify-content: center; }
+    .keys { text-align: center; font-size: .78rem; color: var(--muted); margin-top: 8px; }
+    .side h3 { margin: 0 0 8px; color: var(--teal2); font-size: 1rem; }
+    .pl { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 9px; background: rgba(0,0,0,.25); margin-bottom: 5px; font-weight: 700; }
+    .pl.got { background: rgba(34,197,94,.16); }
+    .pl .pts { color: var(--gold); }
+    .qr-box { background: #fff; padding: 14px; border-radius: 14px; display: inline-block; }
+    .namechip { display: inline-block; padding: 7px 13px; border-radius: 999px; background: rgba(45,212,191,.14); border: 1px solid rgba(45,212,191,.45); margin: 4px; font-weight: 700; }
+    .namechip.off { opacity: .45; }
+    .overlay { position: fixed; inset: 0; background: rgba(2,10,16,.92); z-index: 40; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+    .overlay .box { text-align: center; max-width: 640px; width: 100%; }
+    .overlay h1 { font-size: 3rem; margin: 0 0 6px; color: var(--gold); }
+    .podium .pl { font-size: 1.2rem; }
+</style>
+</head>
+<body>
+
+<!-- ======================= SETUP ======================= -->
+<section id="screen-setup">
+    <div class="wrap">
+        <div class="topbar">
+            <a class="btn" href="index.html">🏠 Hub</a>
+            <h1 class="logo">WHO AM I?<small>GUESS THE PERSON FROM THE CLUES</small></h1>
+            <span style="width:72px"></span>
+        </div>
+
+        <div id="resume" class="panel hidden" style="margin-top:16px; border-color: var(--teal);">
+            <div class="row" style="justify-content: space-between;">
+                <div><b>A game is in progress.</b> <span class="muted" id="resume-text"></span></div>
+                <div class="row"><button class="btn teal" onclick="showGame()">▶ Keep playing</button><button class="btn" onclick="endSaved()">End it</button></div>
+            </div>
+        </div>
+
+        <div class="grid2">
+            <div class="panel">
+                <h2>1. How do you want to play?</h2>
+                <div style="display:grid; gap:10px">
+                    <button class="mode" id="mode-teams" onclick="setMode('teams')"><b>👥 Teams, no phones</b><div class="muted">Two teams shout out guesses. You tap who got it. Wrong guesses lock that team out until the next clue.</div></button>
+                    <button class="mode" id="mode-phones" onclick="setMode('phones')"><b>📱 Everyone on phones</b><div class="muted">Each person types guesses on their phone. Faster guesses score more, and there's a leaderboard.</div></button>
+                </div>
+                <div id="team-names" class="row" style="margin-top:14px; flex-wrap:nowrap">
+                    <input type="text" id="name-red" maxlength="24" placeholder="Red Team" style="border-color:#7f1d1d">
+                    <input type="text" id="name-blue" maxlength="24" placeholder="Blue Team" style="border-color:#1e3a8a">
+                </div>
+                <div class="muted" style="margin-top:14px; font-size:.9rem; line-height:1.5">
+                    <b style="color:var(--text)">Scoring:</b> 5 clues per person, hardest first. Guess on clue 1 for <b>500</b>, clue 2 for 400 … clue 5 for 100.
+                    <span id="phones-bonus">On phones, the first person to get it earns +50.</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>2. Who's in the game?</h2>
+                <div class="row" id="cat-chips"></div>
+                <div class="row" style="margin-top:12px"><button class="chip" id="kid-chip" onclick="toggleKid()">🧒 Primary-friendly only</button></div>
+                <div class="muted" style="margin-top:14px">How many people to guess?</div>
+                <div class="row" style="margin-top:6px" id="count-chips"></div>
+                <div class="muted" style="margin-top:12px" id="pool-text"></div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+            <div class="row" style="justify-content: space-between;">
+                <div id="start-text" class="muted"></div>
+                <button class="btn teal big" onclick="startGame()">▶ START GAME</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================= LOBBY (phones) ======================= -->
+<section id="screen-lobby" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <button class="btn" onclick="showSetup()">⬅ Setup</button>
+            <h1 class="logo">WHO AM I?<small>JOIN ON YOUR PHONE</small></h1>
+            <span style="width:80px"></span>
+        </div>
+        <div class="grid2">
+            <div class="panel" style="text-align:center">
+                <h2>Scan to join</h2>
+                <div class="qr-box"><div id="lobby-qr"></div></div>
+                <div id="lobby-url" style="margin-top:10px; font-weight:800; font-size:1.15rem; word-break:break-all"></div>
+                <p class="muted">Phones must be on the same Wi-Fi as this computer.</p>
+            </div>
+            <div class="panel">
+                <h2><span id="lobby-count">0</span> players joined</h2>
+                <div id="lobby-names" style="min-height:120px"></div>
+                <div class="row" style="margin-top:16px; justify-content:flex-end">
+                    <button class="btn teal big" id="lobby-start" onclick="beginPhones()">▶ Start with these players</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ======================= GAME ======================= -->
+<section id="screen-game" class="hidden">
+    <div class="wrap">
+        <div class="topbar">
+            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="showSetup()">⚙️ Setup</button></div>
+            <h1 class="logo" style="font-size:1.5rem">WHO AM I?</h1>
+            <div class="row"><button class="btn" id="undo-btn" onclick="undo()">↩ Undo</button><button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button></div>
+        </div>
+        <div class="scores" id="team-scores">
+            <div class="team red" onclick="editScore('red')" title="Click to change the score"><div><div class="name" id="tn-red"></div><div class="lock" id="tl-red"></div></div><div class="score" id="ts-red">0</div></div>
+            <div class="team blue" onclick="editScore('blue')" title="Click to change the score"><div><div class="name" id="tn-blue"></div><div class="lock" id="tl-blue"></div></div><div class="score" id="ts-blue">0</div></div>
+        </div>
+        <div class="stage" id="stage">
+            <div class="panel">
+                <div class="head"><div class="cat" id="g-cat"></div><div class="muted" id="g-count"></div><div class="worth" id="g-worth"></div></div>
+                <div id="g-reveal"></div>
+                <div class="mystery" id="g-mystery"><div class="silhouette">?</div><div style="font-size:1.6rem; font-weight:900">Who am I?</div></div>
+                <div class="clues" id="g-clues"></div>
+            </div>
+            <div class="panel side hidden" id="g-side"></div>
+        </div>
+        <div class="controls">
+            <div class="say" id="g-say"></div>
+            <div class="row" id="g-buttons"></div>
+            <div class="keys" id="g-keys"></div>
+        </div>
+    </div>
+</section>
+
+<div id="final" class="overlay hidden">
+    <div class="box">
+        <div style="font-size:4rem">🏆</div>
+        <h1 id="final-title">WINNER</h1>
+        <div id="final-body"></div>
+        <div class="row" style="justify-content:center; margin-top:18px">
+            <button class="btn teal big" onclick="playAgain()">Play again</button>
+            <button class="btn big" onclick="$('final').classList.add('hidden')">See the board</button>
+            <a class="btn big" href="index.html">🏠 Hub</a>
+        </div>
+    </div>
+</div>
+
+<script src="who-am-i-people.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const KEYS = { setup: 'whoami_setup', game: 'whoami_game' };
+const catLabel = id => (WHO_CATEGORIES.find(c => c.id === id) || {}).label || '';
+const valueAt = (p, idx) => (p.clues.length - idx) * 100;
+
+/* sounds */
+let actx = null;
+function tone(f, start, dur, type = 'sine', vol = .16) {
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start;
+        o.type = type; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .05);
+    } catch (e) {}
+}
+const sfx = { clue() { tone(660, 0, .25, 'triangle'); }, right() { [523, 659, 784].forEach((f, i) => tone(f, i * .1, .35, 'triangle', .2)); }, wrong() { tone(140, 0, .5, 'sawtooth', .18); }, reveal() { [392, 523, 659, 784].forEach((f, i) => tone(f, i * .12, .45, 'triangle', .18)); } };
+
+/* ======================= setup ======================= */
+let setup = Object.assign({ mode: 'teams', cats: ['bom', 'ot', 'nt', 'history'], kid: false, count: 8, red: '', blue: '' }, load(KEYS.setup, {}));
+let game = load(KEYS.game, null);
+
+function pool() { return WHO_PEOPLE.map((p, i) => i).filter(i => setup.cats.includes(WHO_PEOPLE[i].cat) && (!setup.kid || WHO_PEOPLE[i].kid)); }
+function saveSetup() { setup.red = $('name-red').value.trim(); setup.blue = $('name-blue').value.trim(); save(KEYS.setup, setup); }
+function setMode(m) { saveSetup(); setup.mode = m; save(KEYS.setup, setup); renderSetup(); }
+function toggleCat(id) { saveSetup(); const i = setup.cats.indexOf(id); if (i >= 0) { if (setup.cats.length > 1) setup.cats.splice(i, 1); } else setup.cats.push(id); save(KEYS.setup, setup); renderSetup(); }
+function toggleKid() { saveSetup(); setup.kid = !setup.kid; save(KEYS.setup, setup); renderSetup(); }
+function setCount(n) { saveSetup(); setup.count = n; save(KEYS.setup, setup); renderSetup(); }
+
+function renderSetup() {
+    $('mode-teams').classList.toggle('on', setup.mode === 'teams');
+    $('mode-phones').classList.toggle('on', setup.mode === 'phones');
+    $('team-names').classList.toggle('hidden', setup.mode !== 'teams');
+    $('phones-bonus').classList.toggle('hidden', setup.mode !== 'phones');
+    $('name-red').value = setup.red; $('name-blue').value = setup.blue;
+    $('cat-chips').innerHTML = WHO_CATEGORIES.map(c => `<button class="chip ${setup.cats.includes(c.id) ? 'on' : ''}" onclick="toggleCat('${c.id}')">${c.icon} ${c.label}</button>`).join('');
+    $('kid-chip').classList.toggle('on', setup.kid);
+    const n = pool().length;
+    $('count-chips').innerHTML = [5, 8, 10, 15, 20].map(k => `<button class="chip ${setup.count === k ? 'on' : ''}" onclick="setCount(${k})" ${k > n ? 'disabled style="opacity:.35"' : ''}>${k}</button>`).join('');
+    $('pool-text').textContent = `${n} people match these choices.`;
+    $('start-text').innerHTML = `<b>${Math.min(setup.count, n)} people</b> · ${setup.mode === 'teams' ? 'Teams, no phones' : 'Everyone on phones'}`;
+    const on = game && game.phase !== 'over';
+    $('resume').classList.toggle('hidden', !on);
+    if (on) $('resume-text').textContent = `Person ${game.idx + 1} of ${game.people.length} · ${game.mode === 'teams' ? 'Teams' : 'Phones'}`;
+}
+
+function showOnly(id) {
+    ['screen-setup', 'screen-lobby', 'screen-game'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+    if (id !== 'screen-game') $('final').classList.add('hidden');
+}
+function showSetup() { stopPoll(); showOnly('screen-setup'); renderSetup(); }
+
+/* ======================= server (phones mode) ======================= */
+let hostKey = '', origin = '', srv = null, pollTimer = null;
+async function connectServer() {
+    try {
+        const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
+        hostKey = info.hostKey || '';
+        origin = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) ? (info.publicUrl || (info.lanUrls && info.lanUrls[0]) || location.origin) : location.origin;
+    } catch (e) { hostKey = ''; return 'offline'; }
+    return hostKey ? 'ok' : 'nokey';
+}
+async function hostAct(action, extra) {
+    const r = await fetch('/api/who/host', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: hostKey, action }, extra || {})) });
+    srv = await r.json();
+    if (srv.error) alert(srv.error);
+    return srv;
+}
+async function pollServer() {
+    try { srv = await (await fetch('/api/who?key=' + encodeURIComponent(hostKey), { cache: 'no-store' })).json(); } catch (e) { return; }
+    if (!$('screen-lobby').classList.contains('hidden')) renderLobby();
+    if (!$('screen-game').classList.contains('hidden')) renderGame();
+}
+function startPoll() { stopPoll(); pollTimer = setInterval(pollServer, 1000); }
+function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+
+/* ======================= game ======================= */
+let undoStack = [];
+
+async function startGame() {
+    saveSetup();
+    if (game && game.phase !== 'over' && !confirm('Start a new game? The game in progress will end.')) return;
+    const ids = shuffle(pool()).slice(0, setup.count);
+    if (!ids.length) return alert('Pick at least one category.');
+    const people = ids.map(i => WHO_PEOPLE[i].name);
+    if (setup.mode === 'phones') {
+        const st = await connectServer();
+        if (st !== 'ok') {
+            alert(st === 'offline'
+                ? "Phone play needs the game server. Close this page, double-click Start Game Hub.bat in the game folder, and open Who Am I? from the page it opens.\n\nOr choose \"Teams, no phones\" to play right now."
+                : 'Start phone play from the computer running the game (localhost:8080).');
+            return;
+        }
+        await hostAct('open', { total: people.length });
+        game = { mode: 'phones', people, idx: 0, phase: 'lobby' };
+        save(KEYS.game, game);
+        showLobby();
+        return;
+    }
+    game = { mode: 'teams', people, idx: 0, clueIdx: 0, phase: 'clue', locked: { red: false, blue: false }, result: null,
+             teams: { red: { name: setup.red || 'Red Team', score: 0 }, blue: { name: setup.blue || 'Blue Team', score: 0 } } };
+    undoStack = [];
+    save(KEYS.game, game);
+    showGame();
+}
+const person = () => WHO_PEOPLE.find(p => p.name === game.people[game.idx]);
+const other = t => (t === 'red' ? 'blue' : 'red');
+
+function snapshot() { undoStack.push(JSON.stringify(game)); if (undoStack.length > 80) undoStack.shift(); }
+function commit() { save(KEYS.game, game); renderGame(); }
+function undo() { if (game.mode !== 'teams' || !undoStack.length) return; game = JSON.parse(undoStack.pop()); $('final').classList.add('hidden'); commit(); }
+
+/* ----- teams ----- */
+function nextClue() {
+    if (game.mode === 'phones') { if (srv && srv.phase === 'clue' && srv.clueIdx < srv.clueCount - 1) { sfx.clue(); hostAct('clue').then(renderGame); } return; }
+    if (game.phase !== 'clue' || game.clueIdx >= person().clues.length - 1) return;
+    snapshot(); game.clueIdx++; game.locked = { red: false, blue: false }; sfx.clue(); commit();
+}
+function teamRight(t) {
+    if (game.phase !== 'clue') return;
+    snapshot();
+    const pts = valueAt(person(), game.clueIdx);
+    game.teams[t].score += pts;
+    game.result = { team: t, pts };
+    game.phase = 'reveal'; sfx.right(); commit();
+}
+function teamWrong(t) {
+    if (game.phase !== 'clue' || game.locked[t]) return;
+    snapshot(); game.locked[t] = true; sfx.wrong(); commit();
+}
+function revealNow() {
+    if (game.mode === 'phones') { if (srv && srv.phase === 'clue') { sfx.reveal(); hostAct('reveal').then(renderGame); } return; }
+    if (game.phase !== 'clue') return;
+    snapshot(); game.result = null; game.phase = 'reveal'; sfx.reveal(); commit();
+}
+async function nextPerson() {
+    if (game.mode === 'phones') {
+        if (!srv || srv.phase !== 'reveal') return;
+        if (game.idx + 1 >= game.people.length) { await hostAct('end'); game.phase = 'over'; save(KEYS.game, game); renderGame(); return showFinal(); }
+        game.idx++; save(KEYS.game, game);
+        await sendPerson(); renderGame(); return;
+    }
+    if (game.phase !== 'reveal') return;
+    snapshot();
+    if (game.idx + 1 >= game.people.length) { game.phase = 'over'; commit(); return showFinal(); }
+    game.idx++; game.clueIdx = 0; game.phase = 'clue'; game.locked = { red: false, blue: false }; game.result = null; commit();
+}
+function editScore(t) {
+    if (game.mode !== 'teams') return;
+    const v = prompt(`New score for ${game.teams[t].name}:`, game.teams[t].score);
+    if (v == null || v.trim() === '' || isNaN(Number(v))) return;
+    snapshot(); game.teams[t].score = Math.round(Number(v)); commit();
+}
+
+/* ----- phones ----- */
+function sendPerson() {
+    const p = person();
+    return hostAct('person', { person: { answer: p.answer, not: p.not || '', display: p.name, ref: p.ref, category: catLabel(p.cat), clues: p.clues }, round: game.idx + 1, total: game.people.length });
+}
+async function showLobby() {
+    showOnly('screen-lobby');
+    const url = origin + '/who-play.html';
+    $('lobby-url').textContent = url;
+    $('lobby-qr').innerHTML = '';
+    if (typeof QRCode !== 'undefined') new QRCode($('lobby-qr'), { text: url, width: 250, height: 250, correctLevel: QRCode.CorrectLevel.M });
+    else $('lobby-qr').innerHTML = '<div style="color:#333;padding:20px">QR code needs internet.<br>Type the address below.</div>';
+    await pollServer(); renderLobby(); startPoll();
+}
+function renderLobby() {
+    const ps = (srv && srv.players) || [];
+    $('lobby-count').textContent = ps.length;
+    $('lobby-names').innerHTML = ps.length ? ps.map(p => `<span class="namechip ${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('') : '<p class="muted">Waiting for people to scan the code…</p>';
+    $('lobby-start').disabled = !ps.length;
+}
+async function beginPhones() {
+    game.phase = 'play'; save(KEYS.game, game);
+    await sendPerson();
+    showOnly('screen-game'); renderGame(); startPoll();
+}
+function acceptGuess(pid) { hostAct('accept', { pid }).then(renderGame); }
+
+async function showGame() {
+    if (!game) return showSetup();
+    if (game.mode === 'phones') {
+        const st = await connectServer();
+        if (st !== 'ok') { alert('The game server is not running, so the phone game cannot continue. Start it with Start Game Hub.bat.'); return showSetup(); }
+        await pollServer();
+        if (game.phase === 'lobby' || !srv || srv.phase === 'lobby') return showLobby();
+        if (srv.phase === 'idle') { game = null; save(KEYS.game, null); return showSetup(); }
+        startPoll();
+    }
+    showOnly('screen-game');
+    renderGame();
+    if (game.phase === 'over' || (srv && srv.phase === 'over' && game.mode === 'phones')) showFinal();
+}
+
+let lastClueKey = '', showGuesses = false;
+function renderGame() {
+    if (!game) return;
+    const phones = game.mode === 'phones';
+    $('team-scores').classList.toggle('hidden', phones);
+    $('stage').classList.toggle('phones', phones);
+    $('g-side').classList.toggle('hidden', !phones);
+    $('undo-btn').classList.toggle('hidden', phones);
+    $('undo-btn').disabled = !undoStack.length;
+
+    // What to show: teams state comes from here; phones state comes from the server.
+    const p = person();
+    let clueIdx, phase, total = game.people.length, idx = game.idx;
+    if (phones) {
+        if (!srv) return;
+        clueIdx = srv.clueIdx; phase = srv.phase === 'over' ? 'over' : srv.phase;
+    } else { clueIdx = game.clueIdx; phase = game.phase; }
+    const revealed = phase === 'reveal' || phase === 'over';
+
+    $('g-cat').textContent = `${(WHO_CATEGORIES.find(c => c.id === p.cat) || {}).icon || ''} ${catLabel(p.cat)}`;
+    $('g-count').textContent = `Person ${idx + 1} of ${total}`;
+    $('g-worth').textContent = revealed ? p.ref : `Clue ${clueIdx + 1} of ${p.clues.length} · worth ${valueAt(p, clueIdx)}`;
+    $('g-worth').style.background = revealed ? 'rgba(255,255,255,.1)' : '';
+    $('g-worth').style.color = revealed ? 'var(--text)' : '';
+    $('g-mystery').classList.toggle('hidden', revealed);
+    $('g-reveal').innerHTML = revealed ? `<div class="reveal"><div class="muted" style="font-size:1.1rem">I am…</div><div class="who">${esc(p.name)}</div></div>` : '';
+
+    const shownClues = revealed ? p.clues.length : clueIdx + 1;
+    const key = game.idx + ':' + shownClues;
+    const fresh = key !== lastClueKey;
+    lastClueKey = key;
+    $('g-clues').innerHTML = p.clues.map((c, i) => i < shownClues
+        ? `<div class="clue ${i === clueIdx && !revealed ? 'new' : ''}" style="${fresh ? '' : 'animation:none'}"><div class="n">${i + 1}</div><div>${esc(c)}</div></div>`
+        : `<div class="clue locked"><div class="n">${i + 1}</div><div>Clue ${i + 1} · worth ${valueAt(p, i)}</div></div>`).join('');
+
+    let say = '', btns = '';
+    const last = clueIdx >= p.clues.length - 1;
+    if (!phones) {
+        const T = t => esc(game.teams[t].name);
+        ['red', 'blue'].forEach(t => { $('tn-' + t).textContent = game.teams[t].name; $('ts-' + t).textContent = game.teams[t].score; $('tl-' + t).textContent = phase === 'clue' && game.locked[t] ? '🔒 LOCKED OUT THIS CLUE' : (game.result && game.result.team === t && revealed ? `+${game.result.pts}` : ''); });
+        if (phase === 'clue') {
+            const both = game.locked.red && game.locked.blue;
+            say = both ? (last ? 'Both teams missed the last clue. Reveal the answer.' : 'Both teams missed. Show the next clue!') : 'Teams shout out a guess. The first team to answer gets one try per clue.';
+            btns = `<button class="btn red big" onclick="teamRight('red')" ${game.locked.red ? 'disabled' : ''}>✓ ${T('red')} got it</button>
+                    <button class="btn ghostred" onclick="teamWrong('red')" ${game.locked.red ? 'disabled' : ''}>✗ ${T('red')} wrong</button>
+                    <button class="btn teal big" onclick="nextClue()" ${last ? 'disabled' : ''}>Next clue ▶</button>
+                    <button class="btn ghostblue" onclick="teamWrong('blue')" ${game.locked.blue ? 'disabled' : ''}>✗ ${T('blue')} wrong</button>
+                    <button class="btn blue big" onclick="teamRight('blue')" ${game.locked.blue ? 'disabled' : ''}>✓ ${T('blue')} got it</button>
+                    <button class="btn" onclick="revealNow()">Nobody, reveal</button>`;
+        } else if (phase === 'reveal') {
+            say = game.result ? `🎉 ${T(game.result.team)} got it for ${game.result.pts} points!` : 'Nobody got this one.';
+            btns = `<button class="btn gold big" onclick="nextPerson()">${game.idx + 1 < game.people.length ? 'Next person ▶' : 'See who won 🏆'}</button>`;
+        } else {
+            say = 'Game over!';
+            btns = `<button class="btn gold big" onclick="showFinal()">🏆 Results</button><button class="btn big" onclick="playAgain()">Play again</button>`;
+        }
+        $('g-keys').innerHTML = 'Keys: <b>Space</b> next clue · <b>R</b> reveal · <b>Enter</b> next person · <b>U</b> undo';
+    } else {
+        const got = srv.correctNames || [];
+        if (phase === 'clue') {
+            say = `${srv.correctCount} of ${srv.playerCount} have it. Guess on your phone!`;
+            btns = `<button class="btn teal big" onclick="nextClue()" ${last ? 'disabled' : ''}>Next clue ▶</button><button class="btn gold big" onclick="revealNow()">Reveal the answer</button>`;
+        } else if (phase === 'reveal') {
+            say = got.length ? `${got.length} got it!` : 'Nobody got this one.';
+            btns = `<button class="btn gold big" onclick="nextPerson()">${game.idx + 1 < game.people.length ? 'Next person ▶' : 'See who won 🏆'}</button>`;
+        } else {
+            say = 'Game over!';
+            btns = `<button class="btn gold big" onclick="showFinal()">🏆 Results</button><button class="btn big" onclick="playAgain()">Play again</button>`;
+        }
+        const lb = (srv.leaderboard || []).slice(0, 8);
+        const wrong = srv.wrong || [];
+        $('g-side').innerHTML = (phase === 'clue'
+            ? `<h3>✓ Got it (${got.length}/${srv.playerCount})</h3>` + (got.length ? got.map(g => `<div class="pl got"><span>${g.first ? '⚡ ' : ''}${esc(g.name)}</span><span class="pts">+${g.points}</span></div>`).join('') : '<p class="muted">Nobody yet…</p>')
+            : `<h3>✓ Got it</h3>` + (got.length ? got.map(g => `<div class="pl got"><span>${g.first ? '⚡ ' : ''}${esc(g.name)}</span><span class="pts">+${g.points}</span></div>`).join('') : '<p class="muted">Nobody</p>')
+              + `<h3 style="margin-top:14px">🏅 Leaderboard</h3>` + lb.map((x, i) => `<div class="pl"><span>${i + 1}. ${esc(x.name)}</span><span class="pts">${x.score}</span></div>`).join(''))
+            + (phase === 'clue' ? `<div style="margin-top:14px"><button class="btn" onclick="showGuesses=!showGuesses; renderGame()">${showGuesses ? 'Hide' : 'Check'} close guesses (${wrong.length})</button>
+                ${showGuesses ? wrong.map(w => `<div class="pl"><span>${esc(w.name)}: "${esc(w.text)}"</span><button class="btn" style="padding:3px 8px" onclick="acceptGuess('${w.pid}')">Accept</button></div>`).join('') || '<p class="muted">No wrong guesses.</p>' : ''}</div>` : '');
+        $('g-keys').innerHTML = 'Keys: <b>Space</b> next clue · <b>R</b> reveal · <b>Enter</b> next person';
+    }
+    $('g-say').innerHTML = say;
+    $('g-buttons').innerHTML = btns;
+}
+
+function showFinal() {
+    let html = '';
+    if (game.mode === 'teams') {
+        const r = game.teams.red, b = game.teams.blue;
+        $('final-title').textContent = r.score === b.score ? 'GAME OVER' : 'WINNER';
+        html = `<div style="font-size:2.4rem; font-weight:900">${esc(r.score === b.score ? "It's a tie!" : (r.score > b.score ? r.name : b.name))}</div>
+                <p class="muted" style="font-size:1.2rem">${esc(r.name)} ${r.score} · ${esc(b.name)} ${b.score}</p>`;
+    } else {
+        const lb = (srv && srv.leaderboard) || [];
+        $('final-title').textContent = 'TOP GUESSERS';
+        const medal = ['🥇', '🥈', '🥉'];
+        html = '<div class="podium" style="text-align:left; margin-top:10px">' + lb.slice(0, 10).map((x, i) => `<div class="pl"><span>${medal[i] || (i + 1) + '.'} ${esc(x.name)}</span><span class="pts">${x.score}</span></div>`).join('') + '</div>';
+    }
+    $('final-body').innerHTML = html;
+    $('final').classList.remove('hidden');
+    sfx.reveal();
+}
+function playAgain() {
+    if (game && game.mode === 'phones' && hostKey) hostAct('close');
+    game = null; save(KEYS.game, null); showSetup();
+}
+function endSaved() { if (confirm('End the game in progress?')) playAgain(); }
+function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+
+document.addEventListener('keydown', e => {
+    if ($('screen-game').classList.contains('hidden') || !game || e.target.matches('input, textarea')) return;
+    if (e.key === ' ' || e.key === 'n' || e.key === 'N') { e.preventDefault(); nextClue(); }
+    else if (e.key === 'r' || e.key === 'R') revealNow();
+    else if (e.key === 'Enter') nextPerson();
+    else if (e.key === 'u' || e.key === 'U' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) undo();
+});
+
+if (game && game.phase !== 'over') showGame(); else showSetup();
+</script>
+</body>
+</html>
