@@ -141,7 +141,7 @@
 <section id="screen-lobby" class="hidden">
     <div class="wrap">
         <div class="topbar">
-            <button class="btn" onclick="showSetup()">⬅ Setup</button>
+            <button class="btn" onclick="GameShell.open()">⚙️ Settings</button>
             <h1 class="logo">WHO AM I?<small>JOIN ON YOUR PHONE</small></h1>
             <span style="width:80px"></span>
         </div>
@@ -167,7 +167,7 @@
 <section id="screen-game" class="hidden">
     <div class="wrap">
         <div class="topbar">
-            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="showSetup()">⚙️ Setup</button></div>
+            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="GameShell.open()">⚙️ Settings</button></div>
             <h1 class="logo" style="font-size:1.5rem">WHO AM I?</h1>
             <div class="row"><button class="btn" id="undo-btn" onclick="undo()">↩ Undo</button><button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button></div>
         </div>
@@ -206,6 +206,7 @@
 </div>
 
 <script src="who-am-i-people.js"></script>
+<script src="game-shell.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -509,7 +510,7 @@ function showFinal() {
 }
 function playAgain() {
     if (game && game.mode === 'phones' && hostKey) hostAct('close');
-    game = null; save(KEYS.game, null); showSetup();
+    game = null; save(KEYS.game, null); autoStart();
 }
 function endSaved() { if (confirm('End the game in progress?')) playAgain(); }
 function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
@@ -522,7 +523,14 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'u' || e.key === 'U' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) undo();
 });
 
-if (game && game.phase !== 'over') showGame(); else showSetup();
+// Settings sit in the ⚙️ drawer; the game opens straight into play with last time's settings.
+// (The old setup screen only shows if a game can't start, e.g. phone play without the game server.)
+async function autoStart() { await startGame(); if (!game) showSetup(); }
+GameShell.init({
+    title: 'Who Am I? settings', move: ['#screen-setup .grid2'], onOpen: renderSetup, onClose: saveSetup,
+    onApply() { saveSetup(); if (game && game.phase === 'over') game = null; autoStart(); },
+});
+if (game && game.phase !== 'over') showGame(); else autoStart();
 </script>
 </body>
 </html>

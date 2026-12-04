@@ -81,5 +81,13 @@
 
     <script src="spy-key.js"></script>
     <script src="script.js"></script>
+    <script src="game-shell.js"></script>
+    <script>
+        // Codenames opens straight into a board; ⚙️ Settings changes teams, words, timer and the spymaster code.
+        GameShell.init({
+            title: 'Codenames settings', frame: 'setup.html?game=codenames', applyLabel: '▶ New board with these settings',
+            onApply() { if (gameOver || confirm('Deal a new board with these settings? This game will be lost.')) location.reload(); },
+        });
+    </script>
 </body>
 </html>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">
+  <!-- Codenames: secret word cards under a magnifying glass. Original artwork. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#374151"/></linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe" stop-opacity=".55"/><stop offset="1" stop-color="#7dd3fc" stop-opacity=".15"/></linearGradient>
+  </defs>
+  <rect width="400" height="220" fill="url(#bg)"/>
+  <g transform="translate(60 26) rotate(-4)" font-family="Arial, sans-serif" font-weight="800" font-size="11" text-anchor="middle">
+    <rect x="0" y="0" width="64" height="40" rx="5" fill="#dc2626"/><text x="32" y="25" fill="#fff">NEPHI</text>
+    <rect x="72" y="0" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="104" y="25" fill="#334155">ARK</text>
+    <rect x="144" y="0" width="64" height="40" rx="5" fill="#2563eb"/><text x="176" y="25" fill="#fff">MANNA</text>
+    <rect x="216" y="0" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="248" y="25" fill="#334155">ZION</text>
+    <rect x="0" y="48" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="32" y="73" fill="#334155">TEMPLE</text>
+    <rect x="72" y="48" width="64" height="40" rx="5" fill="#2563eb"/><text x="104" y="73" fill="#fff">ESTHER</text>
+    <rect x="144" y="48" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="176" y="73" fill="#334155">SLING</text>
+    <rect x="216" y="48" width="64" height="40" rx="5" fill="#dc2626"/><text x="248" y="73" fill="#fff">MOSES</text>
+    <rect x="0" y="96" width="64" height="40" rx="5" fill="#2563eb"/><text x="32" y="121" fill="#fff">JONAH</text>
+    <rect x="72" y="96" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="104" y="121" fill="#334155">LIAHONA</text>
+    <rect x="144" y="96" width="64" height="40" rx="5" fill="#111"/><text x="176" y="121" fill="#f87171">☠</text>
+    <rect x="216" y="96" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="248" y="121" fill="#334155">RUTH</text>
+    <rect x="0" y="144" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="32" y="169" fill="#334155">EDEN</text>
+    <rect x="72" y="144" width="64" height="40" rx="5" fill="#dc2626"/><text x="104" y="169" fill="#fff">ALMA</text>
+    <rect x="144" y="144" width="64" height="40" rx="5" fill="#f5e6c8"/><text x="176" y="169" fill="#334155">LAMB</text>
+    <rect x="216" y="144" width="64" height="40" rx="5" fill="#2563eb"/><text x="248" y="169" fill="#fff">PETER</text>
+  </g>
+  <g transform="translate(300 120)">
+    <path d="M30 34 L72 80" stroke="#78350f" stroke-width="16" stroke-linecap="round"/>
+    <path d="M30 34 L72 80" stroke="#a16207" stroke-width="8" stroke-linecap="round"/>
+    <circle r="48" fill="url(#lens)" stroke="#fbbf24" stroke-width="9"/>
+    <path d="M-26 -22 a34 34 0 0 1 22 -12" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>
+  </g>
+</svg>

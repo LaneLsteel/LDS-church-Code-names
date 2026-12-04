@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Scripture Jeopardy - Youth Game Hub</title>
     <script src="room.js" data-role="host"></script>
+    <script src="game-shell.js"></script>
     <!-- Libraries are kept in vendor/ so the game works without internet -->
     <script src="vendor/tailwind.js"></script>
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
@@ -156,8 +157,13 @@
                 <p class="text-slate-400 text-sm max-w-md mx-auto">Scan the QR code with your phone camera or switch to <strong class="text-amber-400">Player Phone</strong> mode above to join!</p>
             </div>
 
-            <!-- GAME SETUP: pick a level and the categories for the board -->
-            <div id="game-setup" class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-5 text-left">
+            <!-- Settings in use (they're changed in the ⚙️ Settings drawer) -->
+            <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-left">
+                <div id="setup-summary-text" class="text-sm leading-relaxed"></div>
+                <button onclick="GameShell.open()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 text-sm font-bold rounded-xl border border-slate-700 whitespace-nowrap">⚙️ Change settings</button>
+            </div>
+            <!-- GAME SETUP: pick a level and the categories for the board (moved into the Settings drawer) -->
+            <div id="game-setup"class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-5 text-left">
                 <div>
                     <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3"><i class="fa-solid fa-signal text-amber-400 mr-1"></i> 1. Pick a level</h3>
                     <div id="setup-levels" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
@@ -1096,6 +1102,27 @@
             timerInterval: null,
             audioPlaying: false
         };
+
+        // Level, categories and rules live in the ⚙️ Settings drawer, so the lobby only needs a short summary.
+        function updateSetupSummary() {
+            const el = document.getElementById('setup-summary-text');
+            if (!el) return;
+            const level = (TRIVIA_LEVELS.find(l => l.id === gameSetup.level) || {}).name || '';
+            const cats = gameSetup.categories.map(id => (QUESTION_LIBRARY.find(c => c.id === id) || {}).category).filter(Boolean);
+            const r = gameSetup.rules;
+            el.innerHTML = `<b class="text-amber-400">${level}</b> · ${cats.length} categories: <span class="text-slate-300">${cats.join(', ')}</span>`
+                + `<br><span class="text-slate-400">${r.noPhones ? 'No phones' : 'Phones'} · ${Number(r.dailyDoubles) || 0} Daily Double${Number(r.dailyDoubles) === 1 ? '' : 's'} · Steals ${r.steals === false ? 'off' : 'on'}</span>`;
+        }
+        const renderSetupOnly = renderSetup;
+        renderSetup = function () { renderSetupOnly(); updateSetupSummary(); };
+
+        GameShell.init({
+            title: 'Scripture Jeopardy settings', move: ['#game-setup'], onOpen: renderSetup,
+            applyLabel: '▶ Use these settings',
+            note: 'A new level or new categories make a new board (players stay joined). Rule changes count right away.',
+            // In the lobby the settings are used when you press Start; during a game they build the new board now.
+            onApply() { if (state.currentView !== 'lobby') startGameFromLobby(); },
+        });
 
         window.addEventListener('DOMContentLoaded', () => {
             loadLibrary();

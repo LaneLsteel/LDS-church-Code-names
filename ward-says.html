@@ -191,7 +191,7 @@
 <section id="screen-survey" class="hidden">
     <div class="wrap">
         <div class="topbar">
-            <button class="btn" onclick="showSetup()">⬅ Back to setup</button>
+            <button class="btn" onclick="backFromSurvey()">⬅ Back to the game</button>
             <h1 class="logo">THE WARD SAYS<small>SURVEY</small></h1>
             <span style="width:120px"></span>
         </div>
@@ -205,7 +205,7 @@
         <div class="topbar">
             <div class="row">
                 <a class="btn" href="index.html">🏠 Hub</a>
-                <button class="btn" onclick="showSetup()">⚙️ Setup</button>
+                <button class="btn" onclick="GameShell.open()">⚙️ Settings</button>
             </div>
             <h1 class="logo" style="font-size:1.5rem">THE WARD SAYS</h1>
             <div class="row">
@@ -256,6 +256,7 @@
 </div>
 
 <script src="ward-says-questions.js"></script>
+<script src="game-shell.js"></script>
 <script>
 /* ======================= helpers ======================= */
 const $ = id => document.getElementById(id);
@@ -510,7 +511,7 @@ function flashX(n) {
 }
 
 function showGame() {
-    if (!game) return showSetup();
+    if (!game) return startGame();
     $('screen-setup').classList.add('hidden'); $('screen-survey').classList.add('hidden'); $('screen-game').classList.remove('hidden');
     clearInterval(surveyPoll);
     renderGame();
@@ -610,7 +611,7 @@ function showFinal() {
     sfx.win();
 }
 function closeFinal() { $('final').classList.add('hidden'); }
-function playAgain() { game = null; save(KEYS.game, null); showSetup(); }
+function playAgain() { game = null; save(KEYS.game, null); startGame(); }
 function discardGame() { if (confirm('End the game in progress?')) { game = null; save(KEYS.game, null); renderSetup(); } }
 function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
 
@@ -627,6 +628,7 @@ let hostKey = '', surveyPoll = null, surveyData = null, reviewState = null, chos
 
 async function openSurvey() {
     saveSetup();
+    GameShell.close();
     $('screen-setup').classList.add('hidden'); $('screen-game').classList.add('hidden'); $('screen-survey').classList.remove('hidden');
     $('survey-body').innerHTML = '<div class="panel muted">Connecting to the game server…</div>';
     try {
@@ -853,12 +855,26 @@ function useSurveyBoards() {
     setup.picked = setup.picked.filter(k => k[0] !== 's').concat(boards.map((_, i) => 's:' + i));
     setup.tab = 'survey';
     save(KEYS.setup, setup);
-    showSetup();
+    clearInterval(surveyPoll);
+    if (game && game.phase !== 'over') { if (confirm('Start a new game with your survey boards? The game in progress will end.')) game = null; }
+    else game = null;
+    if (game) backFromSurvey(); else startGame();
 }
 
 /* ======================= start ======================= */
+// Settings sit in the ⚙️ drawer; the game opens straight into play with last time's settings.
+function backFromSurvey() {
+    clearInterval(surveyPoll);
+    $('screen-survey').classList.add('hidden');
+    if (game && game.phase !== 'over') showGame(); else startGame();
+    GameShell.open();
+}
+GameShell.init({
+    title: 'The Ward Says settings', move: ['#screen-setup .setup-grid'], onOpen: renderSetup, onClose: saveSetup,
+    onApply() { saveSetup(); if (game && game.phase === 'over') game = null; startGame(); },
+});
 if (game && game.phase !== 'over' && new URLSearchParams(location.search).get('resume') !== '0') showGame();
-else showSetup();
+else { game = null; startGame(); }
 </script>
 </body>
 </html>

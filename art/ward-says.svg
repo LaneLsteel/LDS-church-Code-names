@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">
+  <!-- The Ward Says: a survey answer board with speech bubbles. Original artwork. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#78350f"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#172554"/></linearGradient>
+  </defs>
+  <rect width="400" height="220" fill="url(#bg)"/>
+  <rect x="40" y="30" width="230" height="160" rx="14" fill="#0f172a" stroke="#fbbf24" stroke-width="4"/>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="15">
+    <rect x="54" y="44" width="202" height="28" rx="6" fill="url(#bar)" stroke="#60a5fa" stroke-opacity=".6"/>
+    <text x="66" y="64" fill="#fff">SEMINARY</text><text x="240" y="64" fill="#fbbf24" text-anchor="end">38</text>
+    <rect x="54" y="78" width="202" height="28" rx="6" fill="url(#bar)" stroke="#60a5fa" stroke-opacity=".6"/>
+    <text x="66" y="98" fill="#fff">SCRIPTURES</text><text x="240" y="98" fill="#fbbf24" text-anchor="end">27</text>
+    <rect x="54" y="112" width="202" height="28" rx="6" fill="#1e293b" stroke="#475569"/>
+    <circle cx="155" cy="126" r="11" fill="#2563eb"/><text x="155" y="131" fill="#fff" text-anchor="middle" font-size="13">3</text>
+    <rect x="54" y="146" width="202" height="28" rx="6" fill="#1e293b" stroke="#475569"/>
+    <circle cx="155" cy="160" r="11" fill="#2563eb"/><text x="155" y="165" fill="#fff" text-anchor="middle" font-size="13">4</text>
+  </g>
+  <g>
+    <path d="M300 40 h76 a12 12 0 0 1 12 12 v34 a12 12 0 0 1 -12 12 h-46 l-16 16 2 -16 h-16 a12 12 0 0 1 -12 -12 v-34 a12 12 0 0 1 12 -12z" fill="#fff"/>
+    <text x="338" y="76" font-family="Arial Black, Arial, sans-serif" font-size="26" text-anchor="middle" fill="#ea580c">?!</text>
+    <path d="M296 126 h64 a12 12 0 0 1 12 12 v26 a12 12 0 0 1 -12 12 h-8 l2 16 -16 -16 h-42 a12 12 0 0 1 -12 -12 v-26 a12 12 0 0 1 12 -12z" fill="#fde68a"/>
+    <g fill="#ea580c"><circle cx="312" cy="151" r="5"/><circle cx="328" cy="151" r="5"/><circle cx="344" cy="151" r="5"/></g>
+  </g>
+  <text x="155" y="22" font-family="Arial Black, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#fde68a" letter-spacing="2">X  X  X</text>
+</svg>

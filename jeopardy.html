@@ -79,6 +79,14 @@
 
     <script src="script.js"></script>
     <script src="doctrine-deeds-data.js"></script>
+    <script src="game-shell.js"></script>
+    <script>
+        // Doctrine & Deeds opens straight into a board; ⚙️ Settings changes teams, timers and question packs.
+        GameShell.init({
+            title: 'Doctrine & Deeds settings', frame: 'setup.html?game=jeopardy', applyLabel: '▶ New board with these settings',
+            onApply() { if (confirm('Start a new board with these settings? Scores go back to 0.')) location.reload(); },
+        });
+    </script>
     <script>
        
 

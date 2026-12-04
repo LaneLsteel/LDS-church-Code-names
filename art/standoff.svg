@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">
+  <!-- Scripture Stand-Off: a shield, a sword and a banner of liberty. Original artwork. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#450a0a"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2e8f0"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+  </defs>
+  <rect width="400" height="220" fill="url(#bg)"/>
+  <!-- banner on a pole -->
+  <path d="M292 20 v190" stroke="#78350f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M295 28 c30 -10 50 14 84 2 v58 c-34 12 -54 -12 -84 -2z" fill="#f8fafc"/>
+  <g stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" opacity=".8"><path d="M308 48 h52"/><path d="M308 58 h44"/><path d="M308 68 h50"/></g>
+  <!-- sword -->
+  <g transform="translate(150 112) rotate(-35)">
+    <path d="M-6 -90 L0 -104 L6 -90 V30 H-6Z" fill="url(#steel)"/>
+    <rect x="-24" y="30" width="48" height="9" rx="4" fill="#d97706"/>
+    <rect x="-5" y="39" width="10" height="30" rx="3" fill="#78350f"/>
+    <circle cy="74" r="7" fill="#fbbf24"/>
+  </g>
+  <!-- shield -->
+  <g transform="translate(176 114)">
+    <path d="M0 -70 C30 -56 52 -56 66 -60 C68 0 50 48 0 76 C-50 48 -68 0 -66 -60 C-52 -56 -30 -56 0 -70Z" fill="url(#shield)" stroke="#fef3c7" stroke-width="4"/>
+    <path d="M0 -50 L12 -16 L48 -16 L19 4 L30 40 L0 18 L-30 40 L-19 4 L-48 -16 L-12 -16Z" fill="#fef3c7" opacity=".9"/>
+  </g>
+  <g fill="#fde68a"><path d="M60 40 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z"/><path d="M360 170 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" opacity=".8"/></g>
+</svg>

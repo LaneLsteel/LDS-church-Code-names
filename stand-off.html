@@ -108,7 +108,7 @@
 <section id="screen-lobby" class="hidden">
     <div class="wrap">
         <div class="topbar">
-            <button class="btn" onclick="toSetup()">⬅ Setup</button>
+            <button class="btn" onclick="toSetup()">⚙️ Settings</button>
             <h1 class="logo">⚔️ STAND-OFF<small>JOIN ON YOUR PHONE</small></h1>
             <span style="width:80px"></span>
         </div>
@@ -130,7 +130,7 @@
 <section id="screen-game" class="hidden">
     <div class="wrap">
         <div class="topbar">
-            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="toSetup()">⚙️ Setup</button></div>
+            <div class="row"><a class="btn" href="index.html">🏠 Hub</a><button class="btn" onclick="toSetup()">⚙️ Settings</button></div>
             <h1 class="logo" style="font-size:1.5rem">⚔️ STAND-OFF <span class="muted" style="font-size:1rem" id="g-round"></span></h1>
             <div class="row"><button class="btn" onclick="showJoin()">📱 Join code</button><button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button></div>
         </div>
@@ -150,6 +150,7 @@
 <div id="joinpop" class="overlay hidden" onclick="this.classList.add('hidden')"><div class="box"><div class="qr-box"><div id="qr2"></div></div><div id="join-url2" style="margin-top:10px; font-weight:800; font-size:1.2rem"></div><p class="muted">Late players can join any time. Tap to close.</p></div></div>
 
 <script src="stand-off-cards.js"></script>
+<script src="game-shell.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -213,7 +214,7 @@ function drawQR(el, urlEl) {
 }
 function showJoin() { drawQR('qr2', 'join-url2'); $('joinpop').classList.remove('hidden'); }
 async function deal() { sfx.deal(); await hostAct('start', { rounds: setup.rounds, handSize: setup.rounds + setup.extra }); show('screen-game'); }
-function toSetup() { show('screen-setup'); renderSetup(); renderResume(); }
+function toSetup() { GameShell.open(); }   // settings live in the ⚙️ drawer now
 function renderResume() {
     const on = st && ['lobby', 'choose', 'reveal'].includes(st.phase);
     $('resume').classList.toggle('hidden', !on);
@@ -275,11 +276,17 @@ function showFinal() {
 }
 
 /* ---------- start ---------- */
+// Settings sit in the ⚙️ drawer; the game opens straight into the lobby with last time's settings.
+GameShell.init({
+    title: 'Stand-Off settings', move: ['#screen-setup .grid2', '#screen-setup .wrap > .panel:not(#resume):not(:last-child)'], onOpen: renderSetup,
+    // In the lobby the new settings are used when the cards are dealt; later on they need a new game.
+    onApply() { if (!st || st.phase !== 'lobby') openLobby(); },
+});
 (async function () {
     renderSetup();
     if ((await connect()) === 'ok') {
         await poll();
-        renderResume();
+        if (st && st.phase !== 'idle' && st.phase !== 'over') resume(); else openLobby();
     }
 })();
 </script>

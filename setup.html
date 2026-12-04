@@ -465,8 +465,20 @@
         // Initialize on load
         // setup.html?game=jeopardy opens the Doctrine & Deeds setup; anything else opens Codenames.
         window.onload = () => {
-            const game = new URLSearchParams(location.search).get('game');
-            openGame(game === 'jeopardy' ? 'jeopardy' : 'codenames');
+            const params = new URLSearchParams(location.search);
+            const game = params.get('game') === 'jeopardy' ? 'jeopardy' : 'codenames';
+            openGame(game);
+            // Inside a game's ⚙️ Settings drawer: no Back/Start buttons; the drawer's own button saves.
+            if (params.get('embed') === '1') {
+                document.querySelectorAll('button[onclick*="backToHub"], button[onclick*="START"], button[onclick*="location.href"]').forEach(b => { b.style.display = 'none'; });
+                document.querySelectorAll('.game-setup-container').forEach(c => { c.style.paddingTop = '12px'; });
+                window.addEventListener('message', e => {
+                    if (e.origin !== location.origin || !e.data || e.data.gameShell !== 'save') return;
+                    if (game === 'codenames' && !saveSettings(true)) return;   // it explains what's missing
+                    if (game === 'jeopardy') saveJeopardySettings();
+                    parent.postMessage({ gameShell: 'saved' }, location.origin);
+                });
+            }
         };
     </script>
 </body>

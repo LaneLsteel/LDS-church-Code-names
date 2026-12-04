@@ -198,6 +198,15 @@ function updateStartButton() {
 }
 
 // 4. GAME PAGE LOGIC
+// Every built-in word up to a difficulty level (1 easy - 3 hard).
+function defaultWords(maxLevel) {
+    const out = [];
+    Object.values(wordPacks).forEach(pack => Object.values(pack).forEach(list => {
+        if (Array.isArray(list)) list.forEach(o => { if (o && o.w && (Number(o.d) || 1) <= maxLevel) out.push({ w: o.w, d: o.d }); });
+    }));
+    return out;
+}
+
 function loadGame() {
     const board = document.getElementById('game-board');
     if (!board) return;
@@ -211,12 +220,14 @@ function loadGame() {
     if(diffDisplay) diffDisplay.innerText = `INTEL LEVEL: ${labels[maxDiff]}`;
 
     const gridSize = parseInt(localStorage.getItem('gridSize')) || 5;
-    const allSelectedWords = JSON.parse(localStorage.getItem('activeWords') || "[]"); 
-    const pool = uniqueWords(allSelectedWords);
+    let allSelectedWords = [];
+    try { allSelectedWords = JSON.parse(localStorage.getItem('activeWords') || "[]"); } catch (e) {}
+    let pool = uniqueWords(allSelectedWords);
     if (pool.length < gridSize * gridSize) {
-        alert(`Codenames needs ${gridSize * gridSize} different words for a ${gridSize}x${gridSize} board (you have ${pool.length}). Opening setup...`);
-        window.location.href = 'setup.html?game=codenames';
-        return;
+        // No word packs picked yet (or too few): play with every built-in word at this difficulty.
+        // The ⚙️ Settings drawer changes the packs.
+        pool = uniqueWords(defaultWords(parseInt(maxDiff) || 2));
+        if (pool.length < gridSize * gridSize) pool = uniqueWords(defaultWords(3));
     }
     let gameWords = pool.sort(() => 0.5 - Math.random()).slice(0, gridSize * gridSize);
     gameOver = false;

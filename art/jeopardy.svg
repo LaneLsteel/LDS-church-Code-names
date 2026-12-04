@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">
+  <!-- Scripture Jeopardy: a glowing quiz board. Original artwork. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c1e4a"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+    <radialGradient id="spot" cx="200" cy="40" r="220" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#93c5fd" stop-opacity=".45"/><stop offset="1" stop-color="#93c5fd" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="220" fill="url(#bg)"/>
+  <rect width="400" height="220" fill="url(#spot)"/>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" text-anchor="middle" fill="#fbbf24">
+    <g transform="translate(46 28)">
+      <rect x="0" y="0" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="35" y="28">100</text>
+      <rect x="78" y="0" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="113" y="28">100</text>
+      <rect x="156" y="0" width="70" height="40" rx="6" fill="#0f1d47" stroke="#334155"/>
+      <rect x="234" y="0" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="269" y="28">100</text>
+      <rect x="0" y="48" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="35" y="76">200</text>
+      <rect x="78" y="48" width="70" height="40" rx="6" fill="#0f1d47" stroke="#334155"/>
+      <rect x="156" y="48" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="191" y="76">200</text>
+      <rect x="234" y="48" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="269" y="76">200</text>
+      <rect x="0" y="96" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="35" y="124">300</text>
+      <rect x="78" y="96" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="113" y="124">300</text>
+      <rect x="156" y="96" width="70" height="40" rx="6" fill="#f59e0b" stroke="#fde68a"/><text x="191" y="124" fill="#1e293b" font-size="15">DOUBLE</text>
+      <rect x="234" y="96" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="269" y="124">300</text>
+      <rect x="0" y="144" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="35" y="172">400</text>
+      <rect x="78" y="144" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="113" y="172">400</text>
+      <rect x="156" y="144" width="70" height="40" rx="6" fill="url(#tile)" stroke="#60a5fa" stroke-opacity=".5"/><text x="191" y="172">400</text>
+      <rect x="234" y="144" width="70" height="40" rx="6" fill="#0f1d47" stroke="#334155"/>
+    </g>
+  </g>
+  <g fill="#fde68a"><path d="M352 30 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z"/><path d="M28 180 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" opacity=".8"/></g>
+</svg>
