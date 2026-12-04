@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scripture Match It - Youth Game Hub</title>
+<script src="room.js" data-role="host"></script>
+<style>
+    :root { --gold: #fbbf24; --gold2: #fde68a; --pink: #f472b6; --text: #f1f5f9; --muted: #a5b4c8; --line: rgba(255,255,255,.14); --cw: 140px; }
+    * { box-sizing: border-box; }
+    html { background: #0b0a1f; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); overflow: hidden;
+        background: radial-gradient(ellipse at 50% -20%, #3b1d5e 0%, #160f33 50%, #0b0a1f 100%) fixed; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+        background-image: radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%),
+            radial-gradient(1.5px 1.5px at 38% 8%, #fde68a 50%, transparent 51%), radial-gradient(1px 1px at 88% 30%, #fff 50%, transparent 51%),
+            radial-gradient(1px 1px at 22% 70%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 62% 82%, #fde68a 50%, transparent 51%),
+            radial-gradient(1px 1px at 92% 74%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 6% 92%, #fff 50%, transparent 51%); }
+    button { font: inherit; cursor: pointer; }
+    .hidden { display: none !important; }
+
+    /* Top bar */
+    .top { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
+    .title { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: .5px; color: var(--gold2); text-shadow: 0 0 20px rgba(251,191,36,.35); white-space: nowrap; }
+    .title span { color: var(--pink); }
+    .sub { color: var(--muted); font-size: .85rem; font-weight: 600; }
+    .grow { flex: 1; }
+    .btn { border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--text); padding: 8px 13px; border-radius: 10px; font-weight: 700; font-size: .9rem;
+        text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: rgba(255,255,255,.16); }
+    .btn.gold { background: linear-gradient(180deg, #fcd34d, #f59e0b); color: #1c1300; border-color: #f59e0b; }
+    .btn.big { padding: 13px 22px; font-size: 1.1rem; border-radius: 12px; }
+    .teams { display: flex; gap: 8px; flex-wrap: wrap; }
+    .team { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 2px solid transparent; background: rgba(255,255,255,.07);
+        font-weight: 800; transition: transform .2s, box-shadow .2s, border-color .2s; }
+    .team .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--tc); }
+    .team b { font-size: 1.2rem; color: var(--gold2); min-width: 1.2em; text-align: right; }
+    .team.turn { border-color: var(--tc); box-shadow: 0 0 18px var(--tc); transform: scale(1.07); background: rgba(255,255,255,.13); }
+    .team.turn::after { content: "◀ turn"; font-size: .72rem; color: var(--tc); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* Board */
+    .board-wrap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 8px 16px 0; }
+    .board { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap, 10px); }
+    .card { width: var(--cw); height: calc(var(--cw) * 4 / 3); perspective: 900px; position: relative; border: 0; padding: 0; background: none; color: inherit; }
+    .card .in { position: absolute; inset: 0; transition: transform .45s cubic-bezier(.3, .9, .3, 1.1); transform-style: preserve-3d; }
+    .card.up .in, .card.done .in { transform: rotateY(180deg); }
+    .face { position: absolute; inset: 0; border-radius: calc(var(--cw) * .07); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+    .back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%;
+        background: radial-gradient(circle at 50% 38%, #4c2a85 0%, #24164f 60%, #170e36 100%); border: calc(var(--cw) * .025) solid #e0b341;
+        box-shadow: inset 0 0 0 calc(var(--cw) * .03) #24164f, inset 0 0 0 calc(var(--cw) * .04) rgba(224,179,65,.6), 0 6px 16px rgba(0,0,0,.45); }
+    .back svg { width: 46%; }
+    .back .num { font-weight: 900; color: var(--gold2); font-size: calc(var(--cw) * .17); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+    .card:not(.up):not(.done):hover .back { filter: brightness(1.25); }
+    .card:not(.up):not(.done):hover .in { transform: translateY(-3px); }
+    .front { transform: rotateY(180deg); background: #f8f1df; color: #1f1633; border: calc(var(--cw) * .025) solid #e0b341; box-shadow: 0 6px 16px rgba(0,0,0,.45);
+        display: flex; flex-direction: column; }
+    .front .pic { flex: 1; min-height: 0; background: #2a1d4a; position: relative; }
+    .front .pic img, .front .pic svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+    .front .nm { padding: 5% 4%; text-align: center; font-weight: 900; font-size: calc(var(--cw) * .095); line-height: 1.1; background: #f8f1df; }
+    .front.clue { background: linear-gradient(160deg, #fdf6e3, #f3e3bb); justify-content: center; align-items: center; padding: 9% 8%; text-align: center; }
+    .front.clue .qm { font-family: Georgia, serif; font-size: calc(var(--cw) * .3); line-height: .6; color: #b08a2e; height: calc(var(--cw) * .12); }
+    .front.clue p { margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: calc(var(--cw) * var(--fs, .092)); line-height: 1.25; }
+    .front.clue .tag { position: absolute; bottom: 4%; left: 0; right: 0; font-size: calc(var(--cw) * .07); color: #8a6d1f; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .card.done .front { box-shadow: 0 0 0 3px var(--mc, #22c55e), 0 0 22px var(--mc, #22c55e); }
+    .card.done { animation: pop .5s ease; }
+    .card.miss .front { box-shadow: 0 0 0 3px #ef4444, 0 0 18px #ef4444; }
+    @keyframes pop { 40% { transform: scale(1.08); } }
+
+    /* Pop-ups */
+    .shade { position: fixed; inset: 0; z-index: 50; background: rgba(5,3,20,.72); display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(3px); }
+    .panel { background: linear-gradient(180deg, #2a1a52, #1a1038); border: 2px solid #e0b341; border-radius: 22px; padding: 24px; max-width: 680px; width: 100%; text-align: center;
+        box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: rise .35s cubic-bezier(.2,.9,.3,1.2); }
+    @keyframes rise { from { transform: translateY(30px) scale(.94); opacity: 0; } }
+    .reveal { display: flex; gap: 22px; align-items: center; text-align: left; }
+    .reveal .portrait { width: 200px; flex: 0 0 200px; aspect-ratio: 3/4; border-radius: 14px; overflow: hidden; border: 3px solid #e0b341; background: #2a1d4a; }
+    .reveal .portrait img, .reveal .portrait svg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+    .reveal h2 { margin: 0 0 6px; font-size: 2rem; color: var(--gold2); }
+    .reveal .who { font-weight: 800; color: var(--pink); margin-bottom: 10px; }
+    .reveal ul { margin: 0; padding-left: 20px; line-height: 1.45; font-size: 1.05rem; }
+    .reveal ul li + li { margin-top: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip { font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.1); color: var(--muted); }
+    .hint { margin-top: 14px; color: var(--muted); font-size: .85rem; text-align: center; }
+    @media (max-width: 620px) { .reveal { flex-direction: column; text-align: center; } .reveal .portrait { width: 160px; flex-basis: auto; } .reveal ul { text-align: left; } }
+    .end h2 { font-size: 2.4rem; margin: 0 0 6px; color: var(--gold2); }
+    .end .rows { margin: 16px auto; max-width: 380px; display: grid; gap: 8px; }
+    .end .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,.08); font-weight: 800; font-size: 1.15rem; border-left: 6px solid var(--tc); }
+    .end .row.win { background: rgba(251,191,36,.2); }
+    .end .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+    /* Settings (moved into the ⚙️ drawer) */
+    .set { background: #111a33; border: 1px solid #334155; border-radius: 14px; padding: 14px 16px; }
+    .set h3 { margin: 0 0 4px; font-size: 1rem; color: var(--gold2); }
+    .set .note { margin: 0 0 10px; color: #94a3b8; font-size: .85rem; }
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt { border: 2px solid #334155; background: #1e293b; color: #e2e8f0; padding: 9px 14px; border-radius: 12px; font-weight: 800; }
+    .opt.on { border-color: #fbbf24; background: #3b2f12; color: #fde68a; }
+    .opt small { display: block; font-weight: 600; font-size: .72rem; color: #94a3b8; }
+    .opt:disabled { opacity: .35; cursor: default; }
+    .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .names input { width: 100%; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--tc); background: #0f172a; color: #e2e8f0; font-weight: 700; }
+    .check { display: flex; gap: 10px; align-items: center; font-weight: 700; }
+    .check input { width: 20px; height: 20px; }
+    .avail { margin-top: 8px; font-size: .85rem; color: #fde68a; font-weight: 700; }
+    .avail.warn { color: #fca5a5; }
+</style>
+</head>
+<body>
+
+<div class="top" id="top">
+    <h1 class="title">Scripture <span>Match It</span></h1>
+    <div class="sub" id="sub"></div>
+    <div class="grow"></div>
+    <div class="teams" id="teams"></div>
+    <div class="grow"></div>
+    <a class="btn" href="index.html">🏠 Hub</a>
+    <button class="btn" onclick="newGame()">🔀 New board</button>
+</div>
+
+<div class="board-wrap" id="boardWrap"><div class="board" id="board"></div></div>
+
+<!-- Settings: these panels move into the ⚙️ Settings drawer -->
+<div id="settings" class="hidden">
+    <div class="set">
+        <h3>Level</h3>
+        <p class="note">Primary matches two of the same picture. Youth matches each person to an easy clue. Adult uses harder clues and more people.</p>
+        <div class="opts" id="optLevel"></div>
+    </div>
+    <div class="set">
+        <h3>Who's on the cards</h3>
+        <p class="note">Pick one or more.</p>
+        <div class="opts" id="optCats"></div>
+        <div class="opts" style="margin-top:8px"><button class="opt" type="button" onclick="setAllCats(true)">✔ All</button><button class="opt" type="button" onclick="setAllCats(false)">✖ None</button></div>
+        <div class="avail" id="avail"></div>
+    </div>
+    <div class="set">
+        <h3>Cards on the board</h3>
+        <p class="note">Each pair is 2 cards.</p>
+        <div class="opts" id="optCards"></div>
+    </div>
+    <div class="set">
+        <h3>Teams</h3>
+        <p class="note">Teams take turns. Find a match and you go again.</p>
+        <div class="opts" id="optTeams"></div>
+        <div class="names" id="teamNames"></div>
+    </div>
+    <div class="set">
+        <label class="check"><input type="checkbox" id="optReveal"> Show who it is after each match</label>
+    </div>
+</div>
+
+<div id="pop" class="shade hidden" onclick="closePop()"></div>
+
+<script src="match-it-data.js"></script>
+<script src="vendor/confetti.browser.min.js"></script>
+<script src="game-shell.js"></script>
+<script>
+const SKEY = 'matchit-settings-v1', GKEY = 'matchit-game-v1';
+const CARD_COUNTS = [8, 12, 16, 20, 24, 30, 36];
+const TEAM_COLORS = ['#38bdf8', '#f472b6', '#4ade80', '#fb923c'];
+const DEFAULTS = { level: 1, cats: ['bom', 'ot', 'nt'], cards: 16, teams: 2, names: ['Team 1', 'Team 2', 'Team 3', 'Team 4'], reveal: true };
+const byId = Object.fromEntries(MATCH_PEOPLE.map(p => [p.id, p]));
+const catLabel = Object.fromEntries(MATCH_CATEGORIES.map(c => [c.id, c.icon + ' ' + c.label]));
+
+let S = loadSettings();
+let G = null;           // the game in progress
+let open = [];          // indexes of face-up cards not yet matched
+let busy = false, flipBackTimer = null;
+
+function loadSettings() {
+    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); }
+}
+function saveSettings() { localStorage.setItem(SKEY, JSON.stringify(S)); }
+function saveGame() { try { localStorage.setItem(GKEY, JSON.stringify(G)); } catch (e) { } }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- Who can be on the board ---------- */
+function inCats(p) { return p.cats.some(c => S.cats.includes(c)); }
+function pool() {
+    const all = MATCH_PEOPLE.filter(inCats);
+    return { fit: all.filter(p => p.level <= S.level), harder: all.filter(p => p.level > S.level) };
+}
+
+/* ---------- New game ---------- */
+function newGame() {
+    clearTimeout(flipBackTimer); busy = false; open = [];
+    let pairs = S.cards / 2;
+    const { fit, harder } = pool();
+    // Use people at this level first; if there aren't enough, borrow the easiest of the harder ones.
+    let people = shuffle(fit.slice());
+    if (people.length < pairs) people = people.concat(harder.sort((a, b) => a.level - b.level).slice(0, pairs - people.length));
+    people = people.slice(0, pairs);
+    pairs = people.length;
+    const cards = [];
+    people.forEach(p => {
+        cards.push({ p: p.id, k: 'pic' });
+        cards.push(S.level === 1 ? { p: p.id, k: 'pic' } : { p: p.id, k: 'clue', t: S.level === 2 ? p.easy : p.hard });
+    });
+    G = { cards: shuffle(cards).map(c => Object.assign(c, { done: false, by: -1 })), level: S.level, teams: S.teams,
+        names: S.names.slice(0, S.teams), scores: Array(S.teams).fill(0), turn: 0, moves: 0, start: Date.now(), over: false };
+    saveGame();
+    closePop(true);
+    render();
+}
+
+function resume() {
+    try { G = JSON.parse(localStorage.getItem(GKEY) || 'null'); } catch (e) { G = null; }
+    if (!G || G.over || !Array.isArray(G.cards) || !G.cards.length || G.cards.some(c => !byId[c.p])) return false;
+    render();
+    return true;
+}
+
+/* ---------- Drawing ---------- */
+function render() {
+    const board = document.getElementById('board');
+    board.innerHTML = G.cards.map((c, i) => `
+        <button class="card${c.done ? ' done' : ''}" data-i="${i}" style="${c.done ? '--mc:' + (TEAM_COLORS[c.by] || '#22c55e') : ''}" aria-label="Card ${i + 1}">
+            <div class="in">
+                <div class="face back">${backArt()}<div class="num">${i + 1}</div></div>
+                ${faceHtml(c)}
+            </div>
+        </button>`).join('');
+    board.querySelectorAll('.card').forEach(el => el.onclick = () => flip(+el.dataset.i));
+    board.querySelectorAll('img').forEach(im => im.onerror = () => { const p = byId[im.dataset.p]; im.replaceWith(svgEl(drawPortrait(p))); });
+    renderTop();
+    layout();
+}
+
+function backArt() {
+    return `<svg viewBox="0 0 100 80" aria-hidden="true">
+        <path d="M50 18 C38 10 18 10 6 16 V70 C18 64 38 64 50 72 C62 64 82 64 94 70 V16 C82 10 62 10 50 18Z" fill="#f8f1df" stroke="#e0b341" stroke-width="3"/>
+        <path d="M50 18 V72" stroke="#e0b341" stroke-width="3"/>
+        <path d="M14 26 H40 M14 34 H40 M14 42 H36 M60 26 H86 M60 34 H86 M64 42 H86" stroke="#b9a77a" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M50 2 l3 7 7 .5 -5.5 4.5 2 7 -6.5 -4 -6.5 4 2 -7 -5.5 -4.5 7 -.5z" fill="#fbbf24"/></svg>`;
+}
+
+function picHtml(p) {
+    return p.img ? `<img src="images/match/${p.id}.jpg" alt="${esc(p.name)}" data-p="${p.id}" draggable="false">` : drawPortrait(p);
+}
+
+function faceHtml(c) {
+    const p = byId[c.p];
+    if (c.k === 'pic') return `<div class="face front"><div class="pic">${picHtml(p)}</div><div class="nm">${esc(p.name)}</div></div>`;
+    const len = c.t.length;
+    const fs = len > 95 ? .078 : len > 70 ? .086 : len > 45 ? .096 : .11;
+    return `<div class="face front clue" style="--fs:${fs}"><div class="qm">“</div><p>${esc(c.t)}</p><div class="tag">Who am I?</div></div>`;
+}
+
+function svgEl(html) { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
+
+// An illustrated portrait for people with no free painting or photo.
+function drawPortrait(p) {
+    const d = Object.assign({ robe: '#4338ca', trim: '#fde68a', skin: '#d6a274', hair: '#3b2416', beard: 'none', head: 'none', prop: '✨' }, (p && p.draw) || {});
+    const female = d.head === 'veil' || d.long;
+    const veil = d.veil || '#ece3cf';
+    const beardColor = d.beard === 'gray' ? '#a8a29e' : d.beard === 'white' ? '#f1f5f9' : d.hair;
+    const hairColor = d.beard === 'white' ? '#e5e7eb' : d.beard === 'gray' ? '#a8a29e' : d.hair;
+    const uid = 'g' + Math.random().toString(36).slice(2, 8);
+    let s = `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(p ? p.name : '')}">
+        <defs><radialGradient id="${uid}" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#fde68a" stop-opacity=".55"/><stop offset=".45" stop-color="${d.robe}" stop-opacity=".55"/><stop offset="1" stop-color="#140b2e"/></radialGradient></defs>
+        <rect width="120" height="150" fill="#1b1038"/><rect width="120" height="150" fill="url(#${uid})"/>
+        <g stroke="#fde68a" stroke-opacity=".25" stroke-width="1.2">${[0, 30, 60, 90, 120, 150].map(a => `<line x1="60" y1="60" x2="${60 + 90 * Math.cos(a * Math.PI / 180 + 3.4)}" y2="${60 + 90 * Math.sin(a * Math.PI / 180 + 3.4)}"/>`).join('')}</g>`;
+    // long hair or veil behind the shoulders
+    if (d.head === 'veil' || d.head === 'hood') s += `<path d="M26 150 Q22 50 60 32 Q98 50 94 150Z" fill="${d.head === 'hood' ? d.robe : veil}" stroke="${d.trim}" stroke-width="2"/>`;
+    else if (female) s += `<path d="M34 112 Q28 52 60 36 Q92 52 86 112 Q74 96 60 96 Q46 96 34 112Z" fill="${hairColor}"/>`;
+    // body and robe
+    s += `<path d="M8 150 C12 114 34 100 60 100 C86 100 108 114 112 150Z" fill="${d.robe}"/>
+        <path d="M46 101 L60 124 L74 101" fill="none" stroke="${d.trim}" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M22 150 C24 128 32 116 40 110" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3"/>
+        <path d="M98 150 C96 128 88 116 80 110" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3"/>
+        <rect x="52" y="82" width="16" height="22" rx="6" fill="${d.skin}"/>
+        <ellipse cx="60" cy="64" rx="21" ry="25" fill="${d.skin}"/>`;
+    // hair on top
+    if (d.head === 'none' || d.head === 'band') {
+        s += female ? `<path d="M38 66 Q36 38 60 38 Q84 38 82 66 Q78 50 60 48 Q44 48 38 66Z" fill="${hairColor}"/>`
+            : `<path d="M39 60 Q38 38 60 38 Q82 38 81 60 Q76 48 60 47 Q44 48 39 60Z" fill="${hairColor}"/>`;
+    }
+    // face
+    s += `<ellipse cx="52" cy="63" rx="2.6" ry="3" fill="#2b1a10"/><ellipse cx="68" cy="63" rx="2.6" ry="3" fill="#2b1a10"/>
+        <path d="M47 56 Q52 53 56 56 M64 56 Q68 53 73 56" stroke="#3b2416" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path d="M59 66 Q58 72 61 72" stroke="rgba(0,0,0,.25)" stroke-width="1.5" fill="none"/>`;
+    if (d.beard === 'none') s += `<path d="M53 77 Q60 82 67 77" stroke="#7a3b2a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    else {
+        const len = d.beard === 'short' ? 92 : 112;
+        s += `<path d="M39 64 Q40 ${len - 8} 60 ${len} Q80 ${len - 8} 81 64 Q78 78 70 80 Q60 76 50 80 Q42 78 39 64Z" fill="${beardColor}"/>
+            <path d="M52 78 Q60 74 68 78" stroke="${beardColor === '#f1f5f9' ? '#cbd5e1' : 'rgba(0,0,0,.3)'}" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M54 82 Q60 85 66 82" stroke="#7a3b2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    }
+    // headwear
+    if (d.head === 'turban') s += `<path d="M35 60 Q28 40 42 32 Q50 22 60 26 Q70 22 78 32 Q92 40 85 60 Q80 50 72 48 Q60 44 48 48 Q40 50 35 60Z" fill="#f1e7d0" stroke="#c9b48a" stroke-width="1.5"/><path d="M38 50 Q52 38 70 34 M44 54 Q62 40 82 46 M40 42 Q56 30 76 36" stroke="#c9b48a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M36 56 Q60 46 84 56" stroke="${d.trim}" stroke-width="3.5" fill="none"/>`;
+    if (d.head === 'band') s += `<path d="M39 52 Q60 44 81 52 L81 57 Q60 49 39 57Z" fill="${d.trim}"/>`;
+    if (d.head === 'crown') s += `<path d="M40 48 Q38 38 60 38 Q82 38 80 48 Q72 44 60 44 Q48 44 40 48Z" fill="${hairColor}"/><path d="M42 46 L44 28 L52 38 L60 24 L68 38 L76 28 L78 46Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/><circle cx="60" cy="38" r="2.5" fill="#dc2626"/>`;
+    if (d.head === 'helmet') s += `<path d="M36 60 Q34 28 60 27 Q86 28 84 60 L80 60 Q78 44 60 43 Q42 44 40 60Z" fill="#9ca3af" stroke="#4b5563" stroke-width="1.5"/><path d="M50 30 Q60 10 70 30" fill="${d.trim}" stroke="${d.robe}" stroke-width="2"/>`;
+    if (d.head === 'veil') s += `<path d="M34 76 Q32 36 60 32 Q88 36 86 76 Q82 52 60 46 Q38 52 34 76Z" fill="${veil}"/><path d="M36 66 Q38 48 60 44 Q82 48 84 66" fill="none" stroke="${d.trim}" stroke-width="3"/>`;
+    if (d.head === 'hood') s += `<path d="M35 80 Q32 32 60 30 Q88 32 85 80 Q82 50 60 44 Q38 50 35 80Z" fill="${d.robe}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`;
+    // the prop
+    s += `<circle cx="98" cy="128" r="17" fill="rgba(20,11,46,.88)" stroke="#fbbf24" stroke-width="2"/><text x="98" y="135" font-size="19" text-anchor="middle">${d.prop}</text></svg>`;
+    return s;
+}
+
+function renderTop() {
+    const level = MATCH_LEVELS.find(l => l.id === G.level) || MATCH_LEVELS[0];
+    const left = G.cards.filter(c => !c.done).length / 2;
+    document.getElementById('sub').textContent = `${level.icon} ${level.label} · ${left} pair${left === 1 ? '' : 's'} left`;
+    const t = document.getElementById('teams');
+    if (G.teams === 1) { t.innerHTML = `<div class="team" style="--tc:${TEAM_COLORS[0]}"><span class="dot"></span>Turns <b>${G.moves}</b></div>`; return; }
+    t.innerHTML = G.names.map((n, i) => `<div class="team${i === G.turn ? ' turn' : ''}" style="--tc:${TEAM_COLORS[i]}"><span class="dot"></span>${esc(n)} <b>${G.scores[i]}</b></div>`).join('');
+}
+
+// Make the cards as big as the screen allows.
+function layout() {
+    if (!G) return;
+    const n = G.cards.length;
+    const top = document.getElementById('top').getBoundingClientRect().bottom;
+    const wrap = document.getElementById('boardWrap');
+    wrap.style.top = top + 'px';
+    const reserve = 58;   // room for the ⚙️ button in the corner
+    wrap.style.bottom = reserve + 'px';
+    const W = window.innerWidth - 32, H = window.innerHeight - top - reserve - 8;
+    let best = { w: 0, cols: 1 };
+    for (let cols = 1; cols <= n; cols++) {
+        const rows = Math.ceil(n / cols);
+        const gap = Math.max(6, Math.min(14, W / cols * .06));
+        const w = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) * 3 / 4);
+        if (w > best.w) best = { w, cols, gap };
+    }
+    const board = document.getElementById('board');
+    const cw = Math.floor(Math.min(best.w, 260));
+    board.style.setProperty('--gap', best.gap + 'px');
+    board.style.width = Math.ceil(best.cols * cw + (best.cols - 1) * best.gap + 1) + 'px';
+    document.documentElement.style.setProperty('--cw', cw + 'px');
+}
+window.addEventListener('resize', layout);
+
+/* ---------- Playing ---------- */
+function cardEl(i) { return document.querySelector(`.card[data-i="${i}"]`); }
+
+function flip(i) {
+    if (!G || G.over || GameShell.isOpen) return;
+    if (busy) { flipBack(); return; }          // tap anywhere to hurry a miss along
+    const c = G.cards[i];
+    if (c.done || open.includes(i)) return;
+    open.push(i);
+    cardEl(i).classList.add('up');
+    if (open.length < 2) return;
+
+    G.moves++;
+    const [a, b] = open;
+    if (G.cards[a].p === G.cards[b].p) {
+        open = [];
+        [a, b].forEach(j => { G.cards[j].done = true; G.cards[j].by = G.teams === 1 ? 0 : G.turn; const el = cardEl(j); el.classList.add('done'); el.style.setProperty('--mc', TEAM_COLORS[G.cards[j].by]); });
+        G.scores[G.turn]++;
+        const finished = G.cards.every(x => x.done);
+        if (finished) G.over = true;
+        saveGame();
+        renderTop();
+        if (window.confetti) confetti({ particleCount: 40, spread: 55, origin: { y: .7 }, colors: ['#fbbf24', TEAM_COLORS[G.turn], '#ffffff'] });
+        if (S.reveal) showReveal(G.cards[a].p, finished);
+        else if (finished) setTimeout(showEnd, 900);
+    } else {
+        busy = true;
+        [a, b].forEach(j => cardEl(j).classList.add('miss'));
+        flipBackTimer = setTimeout(flipBack, G.level === 1 ? 1500 : 2600);   // a little longer to read clues
+    }
+}
+
+function flipBack() {
+    clearTimeout(flipBackTimer);
+    open.forEach(j => { const el = cardEl(j); el.classList.remove('up', 'miss'); });
+    open = [];
+    busy = false;
+    if (G.teams > 1) G.turn = (G.turn + 1) % G.teams;
+    saveGame();
+    renderTop();
+}
+
+/* ---------- Pop-ups ---------- */
+function showReveal(id, finished) {
+    const p = byId[id];
+    const who = G.teams > 1 ? `${esc(G.names[G.turn])} found a match, and goes again!` : 'Match!';
+    const pop = document.getElementById('pop');
+    pop.innerHTML = `<div class="panel"><div class="reveal">
+        <div class="portrait">${picHtml(p)}</div>
+        <div><h2>${esc(p.name)}</h2><div class="who">${finished ? 'Last match!' : who}</div>
+            <ul><li>${esc(p.easy)}</li><li>${esc(p.hard)}</li></ul>
+            <div class="chips">${p.cats.map(c => `<span class="chip">${catLabel[c]}</span>`).join('')}</div></div>
+        </div><div class="hint">Tap anywhere to keep playing</div></div>`;
+    pop.dataset.after = finished ? 'end' : '';
+    pop.classList.remove('hidden');
+    const im = pop.querySelector('img'); if (im) im.onerror = () => im.replaceWith(svgEl(drawPortrait(p)));
+}
+
+function closePop(silent) {
+    const pop = document.getElementById('pop');
+    if (pop.classList.contains('hidden')) return;
+    const after = pop.dataset.after;
+    pop.classList.add('hidden');
+    pop.innerHTML = '';
+    pop.dataset.after = '';
+    if (!silent && after === 'end') showEnd();
+}
+
+function showEnd() {
+    const pop = document.getElementById('pop');
+    let head, rows = '';
+    if (G.teams === 1) {
+        const mins = Math.max(1, Math.round((Date.now() - G.start) / 60000));
+        head = `<h2>🎉 All matched!</h2><p>You found ${G.cards.length / 2} pairs in <b>${G.moves}</b> turns (about ${mins} minute${mins === 1 ? '' : 's'}).</p>`;
+    } else {
+        const top = Math.max(...G.scores);
+        const winners = G.names.filter((n, i) => G.scores[i] === top);
+        head = `<h2>🏆 ${winners.length > 1 ? 'It’s a tie!' : esc(winners[0]) + ' wins!'}</h2>`;
+        rows = `<div class="rows">${G.names.map((n, i) => ({ n, s: G.scores[i], i })).sort((x, y) => y.s - x.s)
+            .map(r => `<div class="row${r.s === top ? ' win' : ''}" style="--tc:${TEAM_COLORS[r.i]}"><span>${esc(r.n)}</span><span>${r.s} pair${r.s === 1 ? '' : 's'}</span></div>`).join('')}</div>`;
+    }
+    pop.innerHTML = `<div class="panel end" onclick="event.stopPropagation()">${head}${rows}
+        <div class="actions"><button class="btn gold big" onclick="newGame()">▶ Play again</button>
+        <button class="btn big" onclick="closePop(true); GameShell.open()">⚙️ Settings</button>
+        <a class="btn big" href="index.html">🏠 Hub</a></div></div>`;
+    pop.dataset.after = '';
+    pop.classList.remove('hidden');
+    if (window.confetti) { confetti({ particleCount: 160, spread: 100, origin: { y: .6 } }); setTimeout(() => confetti({ particleCount: 120, spread: 120, origin: { y: .5 } }), 400); }
+}
+
+/* ---------- Settings ---------- */
+function renderSettings() {
+    document.getElementById('optLevel').innerHTML = MATCH_LEVELS.map(l =>
+        `<button type="button" class="opt${S.level === l.id ? ' on' : ''}" onclick="S.level=${l.id}; renderSettings()">${l.icon} ${l.label}<small>${l.note}</small></button>`).join('');
+    document.getElementById('optCats').innerHTML = MATCH_CATEGORIES.map(c =>
+        `<button type="button" class="opt${S.cats.includes(c.id) ? ' on' : ''}" onclick="toggleCat('${c.id}')">${c.icon} ${c.label}</button>`).join('');
+    const { fit, harder } = pool();
+    const most = (fit.length + harder.length) * 2;
+    document.getElementById('optCards').innerHTML = CARD_COUNTS.map(n =>
+        `<button type="button" class="opt${S.cards === n ? ' on' : ''}" ${n > most ? 'disabled' : ''} onclick="S.cards=${n}; renderSettings()">${n}<small>${n / 2} pairs</small></button>`).join('');
+    const av = document.getElementById('avail');
+    const need = S.cards / 2;
+    if (!S.cats.length) { av.textContent = 'Pick at least one group.'; av.className = 'avail warn'; }
+    else if (fit.length >= need) { av.textContent = `${fit.length} people at this level. Each game picks ${need} of them at random.`; av.className = 'avail'; }
+    else if (fit.length + harder.length >= need) { av.textContent = `${fit.length} people at this level, so ${need - fit.length} harder one${need - fit.length === 1 ? '' : 's'} will be added to fill ${S.cards} cards.`; av.className = 'avail warn'; }
+    else { av.textContent = `Only ${fit.length + harder.length} people in these groups. Pick more groups or fewer cards.`; av.className = 'avail warn'; }
+    document.getElementById('optTeams').innerHTML = [1, 2, 3, 4].map(n =>
+        `<button type="button" class="opt${S.teams === n ? ' on' : ''}" onclick="S.teams=${n}; renderSettings()">${n === 1 ? '🤝 Everyone together' : n + ' teams'}</button>`).join('');
+    document.getElementById('teamNames').innerHTML = S.teams === 1 ? '' : S.names.slice(0, S.teams).map((n, i) =>
+        `<input style="--tc:${TEAM_COLORS[i]}" value="${esc(n)}" maxlength="20" oninput="S.names[${i}]=this.value || 'Team ${i + 1}'">`).join('');
+    document.getElementById('optReveal').checked = S.reveal;
+}
+function toggleCat(id) { S.cats = S.cats.includes(id) ? S.cats.filter(c => c !== id) : S.cats.concat(id); fixCards(); renderSettings(); }
+function setAllCats(on) { S.cats = on ? MATCH_CATEGORIES.map(c => c.id) : []; fixCards(); renderSettings(); }
+// If the groups picked can't fill the board, use the biggest board they can.
+function fixCards() {
+    const { fit, harder } = pool();
+    const most = (fit.length + harder.length) * 2;
+    if (S.cards > most) S.cards = CARD_COUNTS.filter(n => n <= most).pop() || CARD_COUNTS[0];
+}
+document.getElementById('optReveal').onchange = e => { S.reveal = e.target.checked; };
+
+function settingsOk() { return S.cats.length > 0; }
+
+GameShell.init({
+    title: 'Scripture Match It settings',
+    move: ['#settings > .set'],
+    applyLabel: '▶ New board with these settings',
+    onOpen() { renderSettings(); },
+    onClose() { if (!settingsOk()) S.cats = DEFAULTS.cats.slice(); fixCards(); saveSettings(); },
+    onApply() { newGame(); },
+});
+
+// Open straight into play: carry on the last game, or deal a new board with the last settings.
+if (!settingsOk()) S.cats = DEFAULTS.cats.slice();
+fixCards();
+if (!resume()) newGame();
+</script>
+</body>
+</html>

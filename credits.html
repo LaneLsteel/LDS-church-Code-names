@@ -25,15 +25,24 @@
     <p>Pictures on the "Church Images" cards come from Wikimedia Commons. Their licenses ask that these credits stay with them:</p>
     <pre id="images">Loading…</pre>
 
+    <h2>Scripture Match It pictures</h2>
+    <p>Paintings and photos on the Scripture Match It cards come from Wikimedia Commons. People with no free painting or photo
+        (most Book of Mormon people) are shown with original illustrations drawn for this game.</p>
+    <pre id="match">Loading…</pre>
+
     <h2>Music</h2>
     <p>Song cards use instrumental recordings from the Church's music library, used for noncommercial church activities.</p>
 </main>
 <script>
-fetch('images/CREDITS.txt').then(r => (r.ok ? r.text() : Promise.reject())).then(t => {
-    // Turn the web addresses into links.
+// Show a credits file, with its web addresses turned into links.
+function showCredits(file, id) {
     const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    document.getElementById('images').innerHTML = esc(t).replace(/https:\/\/\S+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
-}).catch(() => { document.getElementById('images').textContent = 'See images/CREDITS.txt in the game folder.'; });
+    fetch(file).then(r => (r.ok ? r.text() : Promise.reject())).then(t => {
+        document.getElementById(id).innerHTML = esc(t).replace(/https:\/\/\S+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+    }).catch(() => { document.getElementById(id).textContent = 'See ' + file + ' in the game folder.'; });
+}
+showCredits('images/CREDITS.txt', 'images');
+showCredits('images/match/CREDITS.txt', 'match');
 </script>
 </body>
 </html>
