@@ -6,7 +6,7 @@ const path = require('path');
 module.exports = function (ctx) {
     const { fs, crypto, ROOT, send, readBody, hostKey } = ctx;
     const CARDS_FILE = path.join(ROOT, 'stand-off-cards.js');
-    const SAVE = path.join(ROOT, '.standoff-state.json');
+    const SAVE = ctx.file('.standoff-state.json');   // each room saves its own copy
 
     // Read the card file fresh when it changes, so edits to stand-off-cards.js take effect without a restart.
     let data = null, dataTime = 0;
@@ -24,7 +24,7 @@ module.exports = function (ctx) {
     function blank() { return { id: '', phase: 'idle', players: {}, round: 0, rounds: 0, handSize: 0, challenges: [], plays: {}, results: null }; }
     try { so = Object.assign(blank(), JSON.parse(fs.readFileSync(SAVE, 'utf8'))); } catch (e) {}
     let saveTimer = null;
-    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(SAVE, JSON.stringify(so), () => {}), 400); }
+    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => ctx.write(SAVE, so), 400); }
 
     const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const board = () => Object.entries(so.players).map(([pid, p]) => ({ pid, name: p.name, score: p.score })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -147,7 +147,9 @@ module.exports = function (ctx) {
         return view(true);
     }
 
-    return async function handle(req, res, url) {
+    handle.dispose = () => clearTimeout(saveTimer);
+    return handle;
+    async function handle(req, res, url) {
         if (url.pathname === '/api/standoff' && req.method === 'GET') {
             const pid = url.searchParams.get('pid');
             if (pid && so.players[pid]) so.players[pid].lastSeen = Date.now();

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Scripture Sketch - Youth Game Hub</title>
+<script src="room.js" data-role="host"></script>
 <script src="vendor/qrcode.min.js"></script>
 <style>
     :root { --gold: #fcd34d; --amber: #fbbf24; --text: #e8eefc; --muted: #9fb3d1; --line: rgba(255,255,255,.13); --panel: rgba(255,255,255,.06); }
@@ -232,7 +233,7 @@ async function openLobby() {
     show('screen-lobby'); startPoll();
 }
 function drawQR(el, urlEl) {
-    const url = origin + '/sketch-play.html';
+    const url = window.HubRoom ? HubRoom.link(origin + '/sketch-play.html') : origin + '/sketch-play.html';
     $(urlEl).textContent = url; $(el).innerHTML = '';
     if (typeof QRCode !== 'undefined') new QRCode($(el), { text: url, width: 250, height: 250, correctLevel: QRCode.CorrectLevel.M });
     else $(el).innerHTML = '<div style="color:#333;padding:20px">QR code needs internet.<br>Type the address below.</div>';

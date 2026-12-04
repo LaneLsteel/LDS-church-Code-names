@@ -4,7 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="style.css">
-    <title>LDS Youth Game Hub</title>
+    <title>Youth Game Hub</title>
+    <script src="room.js"></script>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Game Hub">
     <style>
         /* style.css makes .btn full width; keep padding inside it so hub buttons stay inside their cards */
         .menu-card a.btn { box-sizing: border-box; width: 100%; margin: 0; }
@@ -13,12 +20,20 @@
 <body>
     <div class="menu-card" style="max-width: 750px; margin: 0 auto; padding: 25px;">
         <h1 style="font-size: 3rem; color: var(--gold, #f1c40f); margin-bottom: 0; text-shadow: 0 0 20px rgba(241, 196, 15, 0.3); text-align: center;">YOUTH GAME HUB</h1>
-        <p style="letter-spacing: 4px; color: #bdc3c7; margin-top: 5px; font-weight: bold; text-align: center;">LDS YOUTH ACTIVITIES</p>
+        <p style="letter-spacing: 4px; color: #bdc3c7; margin-top: 5px; font-weight: bold; text-align: center;">SCRIPTURE GAMES FOR YOUTH</p>
         
         <div id="server-warning" style="display: none; margin-top: 20px; padding: 14px 18px; border: 2px solid #e74c3c; background: rgba(231, 76, 60, 0.15); border-radius: 10px; color: #ecf0f1; line-height: 1.5;">
             <strong style="color: #ff7675;">The game server isn't running.</strong>
             Scripture Jeopardy needs it for scores and phones, Codenames needs it for the spymaster QR code, and The Ward Says, Who Am I?, Stand-Off and Sketch need it for phone play. Close this page and double-click
             <strong>Start Game Hub.bat</strong> in the game folder, then play on the page it opens (localhost:8080).
+        </div>
+
+        <!-- Website only: room code for this big screen, and a way in for phones -->
+        <div id="room-bar" style="display: none; margin-top: 20px; padding: 14px 18px; border: 2px solid #f1c40f; background: rgba(241, 196, 15, 0.1); border-radius: 10px; color: #ecf0f1; line-height: 1.5;">
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+                <div id="room-bar-text"></div>
+                <a href="join.html" style="background: #f1c40f; color: #2c3e50; font-weight: 900; padding: 10px 16px; border-radius: 8px; text-decoration: none; white-space: nowrap;">📱 Join a game on your phone</a>
+            </div>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 25px;">
@@ -62,7 +77,7 @@
             <div style="background: rgba(39, 174, 96, 0.2); border: 2px solid #2ecc71; padding: 20px; border-radius: 10px; display: flex; flex-direction: column; justify-content: space-between;">
                 <div>
                     <h2 style="color: #2ecc71; margin-top: 0; font-size: 1.5rem; display: flex; align-items: center; gap: 10px;">
-                        <span>🕵️</span> CODENAMES: LDS EDITION
+                        <span>🕵️</span> CODENAMES: SCRIPTURE EDITION
                     </h2>
                     <p style="color: #ecf0f1; margin-bottom: 15px; font-size: 0.95rem; line-height: 1.5;">
                         Spymaster word game with scripture word packs. Spymasters scan the QR code on the board and type the spymaster code (set it in Setup Board) to see the secret key on their phone.
@@ -154,6 +169,11 @@
             </div>
 
         </div>
+
+        <p style="margin: 28px 0 0; text-align: center; font-size: 0.8rem; color: #95a5a6; line-height: 1.5;">
+            Made by youth leaders for youth activities. Not an official website of The Church of Jesus Christ of Latter-day Saints.
+            <br><a href="credits.html" style="color: #bdc3c7;">Picture and music credits</a>
+        </p>
     </div>
 
     <script>
@@ -161,6 +181,21 @@
         fetch('/api/info', { cache: 'no-store' })
             .then(r => r.json())
             .catch(() => { document.getElementById('server-warning').style.display = 'block'; });
+
+        // On the game website, show this screen's room code (made when a game is opened) and the phone join button.
+        if (window.HubRoom) HubRoom.ready.then(() => {
+            if (!HubRoom.publicMode) return;
+            const bar = document.getElementById('room-bar');
+            const text = document.getElementById('room-bar-text');
+            text.innerHTML = HubRoom.code
+                ? `Your room code: <strong style="font-size: 1.4rem; letter-spacing: 3px; color: #f1c40f; font-family: monospace;">${HubRoom.code}</strong>
+                   <button type="button" id="room-new" style="margin-left: 8px; background: none; border: 1px solid #95a5a6; color: #ecf0f1; border-radius: 6px; padding: 3px 10px; cursor: pointer;">New room</button>
+                   <div style="font-size: 0.85rem; color: #bdc3c7;">Phones join at <strong>${location.host}/join</strong> or by scanning the QR code in the game.</div>`
+                : `<strong>Running the game on a big screen?</strong> Open any game below and you'll get a room code for phones to join.`;
+            bar.style.display = 'block';
+            const btn = document.getElementById('room-new');
+            if (btn) btn.onclick = () => HubRoom.startNew();
+        });
 
         // Safety Check for Codenames game start
         const codenamesLink = document.getElementById('link-codenames');

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Ward Says - Youth Game Hub</title>
+<script src="room.js" data-role="host"></script>
 <script src="vendor/qrcode.min.js"></script>
 <style>
     :root {
@@ -671,7 +672,7 @@ function renderSurvey() {
             return;
         }
         surveyShown = 'live:' + s.id;
-        const url = surveyOrigin + '/survey.html';
+        const url = window.HubRoom ? HubRoom.link(surveyOrigin + '/survey.html') : surveyOrigin + '/survey.html';
         $('survey-body').innerHTML = `
             <div class="setup-grid" style="margin-top:0">
                 <div class="panel" style="text-align:center">

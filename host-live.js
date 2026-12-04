@@ -96,6 +96,7 @@
         const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
         const base = info.publicUrl || (local && info.lanUrls && info.lanUrls[0]) || location.origin;
         joinUrl = base.replace(/\/$/, '') + '/play.html';
+        if (window.HubRoom) joinUrl = HubRoom.link(joinUrl);   // website: the link carries the room code
         return true;
     }
 

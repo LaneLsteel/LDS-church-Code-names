@@ -1,0 +1,16 @@
+# Render.com setup for the Youth Game Hub website (free plan).
+# Render reads this file when you choose "New > Blueprint" and pick this GitHub repository.
+services:
+  - type: web
+    name: youth-game-hub
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PUBLIC_MODE      # every group gets its own room code; no uploads into the game folder
+        value: "1"
+      - key: NODE_VERSION
+        value: "22"

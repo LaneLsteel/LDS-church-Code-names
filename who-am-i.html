@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Who Am I? - Youth Game Hub</title>
+<script src="room.js" data-role="host"></script>
 <script src="vendor/qrcode.min.js"></script>
 <style>
     :root { --teal: #2dd4bf; --teal2: #5eead4; --gold: #fbbf24; --red: #ef4444; --blue: #3b82f6; --text: #e2f3f8; --muted: #94b8c4; --line: rgba(255,255,255,.13); --panel: rgba(255,255,255,.06); }
@@ -371,7 +372,7 @@ function sendPerson() {
 }
 async function showLobby() {
     showOnly('screen-lobby');
-    const url = origin + '/who-play.html';
+    const url = window.HubRoom ? HubRoom.link(origin + '/who-play.html') : origin + '/who-play.html';
     $('lobby-url').textContent = url;
     $('lobby-qr').innerHTML = '';
     if (typeof QRCode !== 'undefined') new QRCode($('lobby-qr'), { text: url, width: 250, height: 250, correctLevel: QRCode.CorrectLevel.M });

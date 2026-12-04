@@ -1,0 +1,14 @@
+{
+    "name": "youth-game-hub",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Scripture games for youth activities: big screen host, phones join.",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js",
+        "start:public": "node -e \"process.env.PUBLIC_MODE='1'; require('./server.js')\""
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}

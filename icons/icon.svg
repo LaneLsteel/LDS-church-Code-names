@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Youth Game Hub icon: a 2x2 game board. Full-bleed background so phones can crop it to any shape. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0b1222"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 256) rotate(-8)">
+    <rect x="-150" y="-150" width="140" height="140" rx="26" fill="#dc2626"/>
+    <rect x="10" y="-150" width="140" height="140" rx="26" fill="#2563eb"/>
+    <rect x="-150" y="10" width="140" height="140" rx="26" fill="#10b981"/>
+    <rect x="10" y="10" width="140" height="140" rx="26" fill="#f59e0b"/>
+    <path d="M80 42 l14 30 33 4 -24 22 6 33 -29 -16 -29 16 6 -33 -24 -22 33 -4z" fill="#fff"/>
+  </g>
+</svg>

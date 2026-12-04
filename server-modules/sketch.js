@@ -6,14 +6,14 @@ const path = require('path');
 
 module.exports = function (ctx) {
     const { fs, crypto, ROOT, send, readBody, hostKey, isMatch } = ctx;
-    const SAVE = path.join(ROOT, '.sketch-state.json');
+    const SAVE = ctx.file('.sketch-state.json');   // each room saves its own copy
     const MAX_POINTS = 25000;          // total drawing points allowed per picture
 
     let sk = blank();
     function blank() { return { id: '', phase: 'idle', mode: 'restoration', players: {}, round: 0, rounds: 1, prompts: {}, drawings: {}, order: [], showIdx: 0, guesses: {}, endsAt: 0, last: null }; }
     try { sk = Object.assign(blank(), JSON.parse(fs.readFileSync(SAVE, 'utf8'))); } catch (e) {}
     let saveTimer = null;
-    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(SAVE, JSON.stringify(sk), () => {}), 500); }
+    function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => ctx.write(SAVE, sk), 500); }
 
     const board = () => Object.entries(sk.players).map(([pid, p]) => ({ pid, name: p.name, score: p.score })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
     const artist = () => sk.order[sk.showIdx];
@@ -185,7 +185,9 @@ module.exports = function (ctx) {
         return view(true);
     }
 
-    return async function handle(req, res, url) {
+    handle.dispose = () => clearTimeout(saveTimer);
+    return handle;
+    async function handle(req, res, url) {
         if (url.pathname === '/api/sketch' && req.method === 'GET') {
             const pid = url.searchParams.get('pid');
             if (pid && sk.players[pid]) sk.players[pid].lastSeen = Date.now();

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credits · Youth Game Hub</title>
+<script src="room.js"></script>
+<style>
+    body { margin: 0; background: #0f172a; color: #e2e8f0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 28px 20px 48px; }
+    h1 { color: #f1c40f; margin-top: 0; }
+    h2 { color: #93c5fd; margin-top: 28px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; font-size: 13px; }
+    a { color: #93c5fd; }
+</style>
+</head>
+<body>
+<main>
+    <h1>Credits</h1>
+    <p><a href="index.html">← Back to the game hub</a></p>
+    <p>Youth Game Hub was made by youth leaders for church youth activities. It is not an official website of
+        The Church of Jesus Christ of Latter-day Saints, and it is not connected to any TV game show.</p>
+
+    <h2>Pictures</h2>
+    <p>Pictures on the "Church Images" cards come from Wikimedia Commons. Their licenses ask that these credits stay with them:</p>
+    <pre id="images">Loading…</pre>
+
+    <h2>Music</h2>
+    <p>Song cards use instrumental recordings from the Church's music library, used for noncommercial church activities.</p>
+</main>
+<script>
+fetch('images/CREDITS.txt').then(r => (r.ok ? r.text() : Promise.reject())).then(t => {
+    // Turn the web addresses into links.
+    const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    document.getElementById('images').innerHTML = esc(t).replace(/https:\/\/\S+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}).catch(() => { document.getElementById('images').textContent = 'See images/CREDITS.txt in the game folder.'; });
+</script>
+</body>
+</html>

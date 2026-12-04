@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>Join a Game · Youth Game Hub</title>
+<link rel="icon" href="icons/icon-192.png">
+<script src="room.js"></script>
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 22px; padding: 26px 22px; width: 100%; max-width: 400px; text-align: center; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    p { margin: 0; color: #94a3b8; line-height: 1.45; }
+    input { width: 100%; margin: 20px 0 14px; font: 800 38px/1 ui-monospace, monospace; letter-spacing: 10px; text-align: center; text-transform: uppercase;
+        padding: 14px 8px 14px 18px; border-radius: 16px; border: 3px solid #334155; background: #0b1222; color: #fbbf24; outline: none; }
+    input:focus { border-color: #f59e0b; }
+    button { width: 100%; font: 900 20px system-ui, sans-serif; padding: 16px; border: 0; border-radius: 16px; background: #f59e0b; color: #0f172a; cursor: pointer; }
+    button:disabled { opacity: .5; }
+    .msg { min-height: 22px; margin-top: 14px; font-weight: 700; color: #f87171; }
+    .note { margin-top: 18px; font-size: 13px; }
+    a { color: #93c5fd; }
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="off">
+    <h1>Join a game</h1>
+    <p>Type the room code shown on the big screen.</p>
+    <input id="code" maxlength="4" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="••••" aria-label="Room code">
+    <button id="go">Join</button>
+    <div class="msg" id="msg"></div>
+    <p class="note">Running the game? Open the <a href="index.html">game hub</a> on the big screen.</p>
+</form>
+<script>
+const params = new URLSearchParams(location.search);
+const input = document.getElementById('code'), msg = document.getElementById('msg'), btn = document.getElementById('go');
+const PHONE_PAGES = ['play.html', 'survey.html', 'who-play.html', 'stand-off-play.html', 'sketch-play.html'];
+if (params.get('gone')) msg.textContent = `Room ${params.get('gone').toUpperCase()} wasn't found. It may have ended. Check the code on the big screen.`;
+if (params.get('room')) input.value = params.get('room').toUpperCase();
+input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); msg.textContent = ''; });
+input.focus();
+
+document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = input.value.trim();
+    if (code.length < 4) { msg.textContent = 'Room codes have 4 letters and numbers.'; return; }
+    btn.disabled = true;
+    try {
+        const st = await (await fetch('/api/room?room=' + encodeURIComponent(code), { cache: 'no-store' })).json();
+        if (!st.exists) { msg.textContent = `Room ${code} wasn't found. Check the code on the big screen.`; btn.disabled = false; return; }
+        // Go back to the page that sent us here, or to the game the host is running.
+        let next = params.get('next') || '';
+        const nextPage = next.split('?')[0];
+        if (!PHONE_PAGES.includes(nextPage)) next = st.phonePage || 'play.html';
+        location.href = next + (next.includes('?') ? '&' : '?') + 'room=' + encodeURIComponent(st.code);
+    } catch (err) {
+        msg.textContent = "Couldn't reach the game. Check your internet connection.";
+        btn.disabled = false;
+    }
+});
+</script>
+</body>
+</html>
