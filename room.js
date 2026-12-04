@@ -9,6 +9,17 @@
 // and every request this page makes to the game server carries that code.
 
 (function () {
+    // The old GitHub Pages copy can't run the game server. Codenames still works there (old links and
+    // spymaster QR codes point to it); every other page moves to the full website.
+    const WEBSITE = 'https://youth-game-hub.onrender.com';
+    if (/\.github\.io$/i.test(location.hostname)) {
+        const page = location.pathname.split('/').pop() || 'index.html';
+        if (!['game.html', 'key.html', 'setup.html'].includes(page)) {
+            location.replace(WEBSITE + '/' + page + location.search + location.hash);
+            return;
+        }
+    }
+
     const script = document.currentScript;
     const role = (script && script.dataset.role) || 'page';
     const params = new URLSearchParams(location.search);

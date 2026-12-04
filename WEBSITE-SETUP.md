@@ -1,7 +1,11 @@
 # Putting Youth Game Hub on the web (free)
 
+**Done (December 2026):** the website is https://youth-game-hub.onrender.com/
+- Code: https://github.com/LaneLsteel/LDS-church-Code-names (Render updates the site on every push).
+- The old GitHub Pages address still runs Codenames (game.html, key.html, setup.html). Its other pages forward to the website.
+
 The church-computer setup does not change. "Start Game Hub.bat" works exactly as before.
-These steps add a website copy that any ward can use, with room codes.
+The steps below are how it was set up, in case it ever needs redoing.
 
 ## 1. GitHub (stores the code, free)
 1. Make an account at https://github.com (or sign in).
